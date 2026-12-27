@@ -1,8 +1,8 @@
 <!DOCTYPE html>
-<html lang="en" data-time="day">
+<html lang="en" data-time="day" data-view="tasks">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Mochi's Meadow</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -13,6 +13,38 @@
 
   <!-- icon set: one consistent rounded line style, colored by the surrounding text color -->
   <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+    <defs><linearGradient id="f-pink" x1="0" y1="0" x2="1" y2="1"><stop offset="0.0" style="stop-color:#ffffff"/><stop offset="1.0" style="stop-color:#ff9fb4"/></linearGradient><linearGradient id="f-hot" x1="1" y1="0" x2="0" y2="1"><stop offset="0.0" style="stop-color:#ff86a2"/><stop offset="1.0" style="stop-color:#ffd3dc"/></linearGradient><linearGradient id="f-blue" x1="0" y1="0" x2="0" y2="1"><stop offset="0.0" style="stop-color:#ece4ff"/><stop offset="1.0" style="stop-color:#a48cf0"/></linearGradient><linearGradient id="f-gold" x1="0" y1="0" x2="0" y2="1"><stop offset="0.0" style="stop-color:#fff1c2"/><stop offset="1.0" style="stop-color:#ffb43d"/></linearGradient><linearGradient id="f-leaf" x1="0" y1="0" x2="0" y2="1"><stop offset="0.0" style="stop-color:#c8f2b4"/><stop offset="1.0" style="stop-color:#4fae86"/></linearGradient><radialGradient id="f-mochi" cx=".34" cy=".22" r=".95"><stop offset="0.0" style="stop-color:#fff3f5"/><stop offset="0.33" style="stop-color:#ffc9d5"/><stop offset="0.67" style="stop-color:#ff9fb8"/><stop offset="1.0" style="stop-color:#e08fcf"/></radialGradient><linearGradient id="h-a" x1="0" y1="0" x2="1" y2="1"><stop offset="0.0" style="stop-color:#ffe3b8"/><stop offset="1.0" style="stop-color:#ff9f5e"/></linearGradient><linearGradient id="h-b" x1="0" y1="0" x2="1" y2="1"><stop offset="0.0" style="stop-color:#d9ccff"/><stop offset="1.0" style="stop-color:#8a68e6"/></linearGradient><linearGradient id="h-c" x1="0" y1="0" x2="1" y2="1"><stop offset="0.0" style="stop-color:#bdf3d2"/><stop offset="1.0" style="stop-color:#3fae7e"/></linearGradient><linearGradient id="h-d" x1="0" y1="0" x2="1" y2="1"><stop offset="0.0" style="stop-color:#c5e6ff"/><stop offset="1.0" style="stop-color:#4d8fe6"/></linearGradient><linearGradient id="h-e" x1="0" y1="0" x2="1" y2="1"><stop offset="0.0" style="stop-color:#fff0b0"/><stop offset="1.0" style="stop-color:#f5b32e"/></linearGradient><linearGradient id="h-f" x1="0" y1="0" x2="1" y2="1"><stop offset="0.0" style="stop-color:#ffd3dc"/><stop offset="1.0" style="stop-color:#f2718f"/></linearGradient></defs>
+    <symbol id="i-down" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></symbol>
+    <symbol id="i-drop" viewBox="0 0 24 24"><path d="M12 3.500c3.500 4.200 6 7 6 10.500a6 6 0 0 1-12 0c0-3.500 2.500-6.300 6-10.500z"/></symbol>
+    <symbol id="i-wind" viewBox="0 0 24 24"><path d="M3 9h11a3 3 0 1 0-3-3M3 13h15a3 3 0 1 1-3 3M3 17h7a2.200 2.200 0 1 1-2.200 2.200"/></symbol>
+    <symbol id="i-sound" viewBox="0 0 24 24"><path d="M4 10v4h3.500L12 18V6L7.500 10zM15.500 9.500a3.600 3.600 0 0 1 0 5M18 7a7 7 0 0 1 0 10"/></symbol>
+    <symbol id="h-folder" viewBox="0 0 48 48"><path d="M4 14a6 6 0 0 1 6-6h9l5 6h14a6 6 0 0 1 6 6v14H4z" fill="#f08a4a"/><rect x="4" y="18" width="40" height="24" rx="7" fill="url(#h-a)"/><path d="M11 25h11" fill="none" stroke="#fff" stroke-linecap="round" stroke-linejoin="round" stroke-width="3" opacity=".8"/></symbol>
+    <symbol id="h-calendar" viewBox="0 0 48 48"><rect x="5" y="8" width="38" height="35" rx="9" fill="#fff"/><path d="M5 20v-3a9 9 0 0 1 9-9h20a9 9 0 0 1 9 9v3z" fill="url(#h-b)"/><path d="M15 5v7M33 5v7" stroke="#6a48c4" stroke-width="4" stroke-linecap="round"/><path d="M0 30C-34 8 -42 -10 -34 -24C-26 -37 -8 -36 0 -20C8 -36 26 -37 34 -24C42 -10 34 8 0 30Z" transform="translate(24 32) scale(.24)" fill="url(#h-f)"/></symbol>
+    <symbol id="h-chart" viewBox="0 0 48 48"><rect x="6" y="25" width="10" height="17" rx="5" fill="url(#h-d)"/><rect x="19" y="8" width="10" height="34" rx="5" fill="url(#h-c)"/><rect x="32" y="17" width="10" height="25" rx="5" fill="url(#h-e)"/></symbol>
+    <symbol id="h-clock" viewBox="0 0 48 48"><circle cx="24" cy="24" r="19" fill="url(#h-d)"/><circle cx="24" cy="24" r="13.500" fill="#fff"/><path d="M24 16v8l5.500 3.500" fill="none" stroke="#2d6aa8" stroke-width="3.400" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="h-sparkle" viewBox="0 0 48 48"><path d="M0 -14C1.4 -3.4 3.4 -1.4 14 0C3.4 1.4 1.4 3.4 0 14C-1.4 3.4 -3.4 1.4 -14 0C-3.4 -1.4 -1.4 -3.4 0 -14Z" transform="translate(21 26) scale(1.450)" fill="url(#h-e)"/><path d="M0 -14C1.4 -3.4 3.4 -1.4 14 0C3.4 1.4 1.4 3.4 0 14C-1.4 3.4 -3.4 1.4 -14 0C-3.4 -1.4 -1.4 -3.4 0 -14Z" transform="translate(38 11) scale(.6)" fill="url(#h-f)"/></symbol>
+    <symbol id="h-plus" viewBox="0 0 48 48"><circle cx="24" cy="24" r="19" fill="url(#h-e)"/><path d="M24 15.500v17M15.500 24h17" fill="none" stroke="#fff" stroke-linecap="round" stroke-linejoin="round" stroke-width="5"/></symbol>
+    <symbol id="h-list" viewBox="0 0 48 48"><rect x="7" y="5" width="34" height="39" rx="9" fill="url(#h-f)"/><path d="M22 17h11M22 25h11M22 33h11" fill="none" stroke="#fff" stroke-linecap="round" stroke-linejoin="round" stroke-width="3.400"/><path d="M13.500 17l1.500 1.500 3-3M13.500 25l1.500 1.500 3-3M13.500 33l1.500 1.500 3-3" fill="none" stroke="#fff" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.600"/></symbol>
+    <symbol id="h-timer" viewBox="0 0 48 48"><path d="M24 44V22" stroke="#4fae86" stroke-width="4.500" stroke-linecap="round"/><path d="M24 43C13 43 8 37 7 29C17 29 24 34 24 43ZM24 40C33 40 38 35 39 28C30 28 24 32 24 40Z" fill="url(#f-leaf)"/><g transform="translate(24 15)"><ellipse rx="5" ry="7" cy="-6" transform="rotate(0)" fill="url(#h-f)"/><ellipse rx="5" ry="7" cy="-6" transform="rotate(72)" fill="url(#h-f)"/><ellipse rx="5" ry="7" cy="-6" transform="rotate(144)" fill="url(#h-f)"/><ellipse rx="5" ry="7" cy="-6" transform="rotate(216)" fill="url(#h-f)"/><ellipse rx="5" ry="7" cy="-6" transform="rotate(288)" fill="url(#h-f)"/><circle r="4.200" fill="url(#h-e)"/></g></symbol>
+    <!-- category art: same glossy pink-and-blue finish as the summary tiles -->
+    <defs>
+      <linearGradient id="c-pink" x1=".15" y1="0" x2=".85" y2="1"><stop stop-color="#ffc0d6"/><stop offset=".5" stop-color="#ff5c96"/><stop offset="1" stop-color="#e0145a"/></linearGradient>
+      <linearGradient id="c-blue" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#8fc3ff"/><stop offset="1" stop-color="#2a55d8"/></linearGradient>
+      <linearGradient id="c-page" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#ffffff"/><stop offset="1" stop-color="#cfe3ff"/></linearGradient>
+      <linearGradient id="c-plum" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#a86bee"/><stop offset="1" stop-color="#6a30c0"/></linearGradient>
+      <linearGradient id="c-lilac" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#e2c9ff"/><stop offset="1" stop-color="#a56ff0"/></linearGradient>
+      <linearGradient id="c-peach" x1=".15" y1="0" x2=".85" y2="1"><stop stop-color="#ffd09a"/><stop offset=".5" stop-color="#ff8a4c"/><stop offset="1" stop-color="#ee4a4a"/></linearGradient>
+      <linearGradient id="c-teal" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#8fe6ea"/><stop offset="1" stop-color="#0f8aa6"/></linearGradient>
+      <linearGradient id="c-gold" x1=".15" y1="0" x2=".85" y2="1"><stop stop-color="#ffe08a"/><stop offset="1" stop-color="#e79a12"/></linearGradient>
+      <linearGradient id="c-gold2" x1=".15" y1="0" x2=".85" y2="1"><stop stop-color="#fff3c4"/><stop offset="1" stop-color="#ffc94d"/></linearGradient>
+    </defs>
+    <symbol id="c-life" viewBox="0 0 48 48"><path d="M24 43C10 34 4 25.5 4 17A10.5 10.5 0 0 1 24 12.5A10.5 10.5 0 0 1 44 17C44 25.5 38 34 24 43Z" fill="url(#c-pink)"/><path d="M10 18.5C10 15 12 12.7 15 12.3" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity=".8"/></symbol>
+    <symbol id="c-study" viewBox="0 0 48 48"><rect x="3" y="11" width="42" height="31" rx="6" fill="url(#c-blue)"/><path d="M24 13C19 8 12 7.5 7 9V34.5C12 33 19 33.5 24 38Z" fill="url(#c-page)"/><path d="M24 13C29 8 36 7.5 41 9V34.5C36 33 29 33.5 24 38Z" fill="url(#c-page)"/><path d="M24 13V38" stroke="#9cc2f7" stroke-width="2"/><path d="M30 8.8C32.5 8 35 7.9 37 8.1V23L33.5 19.8L30 23Z" fill="#ff4f8c"/><path d="M12 17C14.5 16.8 17 17.4 19 18.6M12 24C14.5 23.8 17 24.4 19 25.6" fill="none" stroke="#7fb0f5" stroke-width="2.4" stroke-linecap="round"/></symbol>
+    <symbol id="c-work" viewBox="0 0 48 48"><path d="M16.5 15V11A4.5 4.5 0 0 1 21 6.5H27A4.5 4.5 0 0 1 31.5 11V15" fill="none" stroke="#6a30c0" stroke-width="4"/><rect x="4" y="13" width="40" height="29" rx="7" fill="url(#c-plum)"/><path d="M4 20A7 7 0 0 1 11 13H37A7 7 0 0 1 44 20V22C38 27 31 29 24 29S10 27 4 22Z" fill="url(#c-lilac)"/><rect x="19.5" y="24.5" width="9" height="9" rx="3" fill="#ffd27a"/><path d="M10 18.5H17" stroke="#fff" stroke-width="2.6" stroke-linecap="round" opacity=".75"/></symbol>
+    <symbol id="c-care" viewBox="0 0 48 48"><path d="M24 28V44" stroke="#3f6ff0" stroke-width="4" stroke-linecap="round"/><path d="M24 44C14 44 8 37 8 29C18 29 24 35 24 44ZM24 44C34 44 40 37 40 29C30 29 24 35 24 44Z" fill="url(#c-blue)"/><path d="M11.5 8L18 13L24 4L30 13L36.5 8V18A12.5 13.5 0 0 1 11.5 18Z" fill="url(#c-peach)" stroke="url(#c-peach)" stroke-width="2" stroke-linejoin="round"/><path d="M16 17.5C16 20.5 17 23 18.8 24.6" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" opacity=".75"/></symbol>
+    <symbol id="c-move" viewBox="0 0 48 48"><g transform="rotate(-32 24 24)"><rect x="13" y="20.5" width="22" height="7" fill="#ff7dab"/><rect x="2" y="15.5" width="9" height="17" rx="4" fill="#0f8aa6"/><rect x="37" y="15.5" width="9" height="17" rx="4" fill="#0f8aa6"/><rect x="7" y="10" width="10.5" height="28" rx="5" fill="url(#c-teal)"/><rect x="30.5" y="10" width="10.5" height="28" rx="5" fill="url(#c-teal)"/><path d="M10.8 16V22M34.3 16V22" stroke="#fff" stroke-width="2.4" stroke-linecap="round" opacity=".8"/></g></symbol>
+    <symbol id="c-money" viewBox="0 0 48 48"><circle cx="24" cy="24" r="20.5" fill="url(#c-gold)"/><circle cx="24" cy="24" r="15.5" fill="url(#c-gold2)"/><path d="M20 34V14.5H25.5A5.8 5.8 0 0 1 25.5 26H20M15.5 18.3H33M15.5 22.3H33" fill="none" stroke="#b96f00" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></symbol>
     <symbol id="i-flame" viewBox="0 0 24 24"><path d="M12 3s5.5 4 5.5 9.2a5.5 5.5 0 0 1-11 0c0-2.2 1-3.4 2.2-4.6 0 2 .9 3.2 2 3.2 0-3.2-1-5.2 1.3-7.8z"/></symbol>
     <symbol id="i-check" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8 12.5l3 3 5-6"/></symbol>
     <symbol id="i-bell" viewBox="0 0 24 24"><path d="M6 17h12l-1.5-2v-4a4.5 4.5 0 0 0-9 0v4z"/><path d="M10 20a2 2 0 0 0 4 0"/></symbol>
@@ -46,72 +78,40 @@
 
   <header class="hero">
     <svg class="scene" viewBox="0 0 1000 380" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
-      <!-- stars (dawn and night) -->
-      <g class="stars" fill="var(--celest)">
-        <circle cx="90" cy="48" r="2"/><circle cx="210" cy="96" r="1.6"/><circle cx="318" cy="38" r="2.2"/><circle cx="402" cy="110" r="1.6"/>
-        <circle cx="478" cy="28" r="1.8"/><circle cx="566" cy="94" r="2"/><circle cx="640" cy="44" r="1.6"/><circle cx="716" cy="120" r="1.8"/>
-        <circle cx="780" cy="60" r="2.2"/><circle cx="932" cy="40" r="1.8"/><circle cx="960" cy="134" r="1.6"/><circle cx="36" cy="132" r="1.8"/>
-        <circle class="tw" cx="262" cy="64" r="2.4"/><circle class="tw d2" cx="610" cy="148" r="2.2"/><circle class="tw d3" cx="860" cy="104" r="2.4"/>
-      </g>
-
-      <!-- sun / moon -->
+      <defs><radialGradient id="v-moon" cx=".34" cy=".28" r=".85"><stop offset="0.0" style="stop-color:#ffffff"/><stop offset="0.5" style="stop-color:var(--celest)"/><stop offset="1.0" style="stop-color:color-mix(in srgb,var(--celest),#ff9d6b 38%)"/></radialGradient><linearGradient id="v-cloud" x1="0" y1="0" x2="0" y2="1"><stop offset="0.0" style="stop-color:color-mix(in srgb,var(--cloud),#ffffff 30%)"/><stop offset="0.5" style="stop-color:var(--cloud)"/><stop offset="1.0" style="stop-color:color-mix(in srgb,var(--cloud),var(--sky-2) 48%)"/></linearGradient><linearGradient id="v-far" x1="0" y1="0" x2=".7" y2="1"><stop offset="0.0" style="stop-color:color-mix(in srgb,var(--hill-far),#ffffff 26%)"/><stop offset="0.5" style="stop-color:var(--hill-far)"/><stop offset="1.0" style="stop-color:color-mix(in srgb,var(--hill-far),var(--sky-1) 34%)"/></linearGradient><linearGradient id="v-mid" x1=".1" y1="0" x2=".6" y2="1"><stop offset="0.0" style="stop-color:color-mix(in srgb,var(--hill-mid),#d6f5a8 30%)"/><stop offset="0.5" style="stop-color:var(--hill-mid)"/><stop offset="1.0" style="stop-color:color-mix(in srgb,var(--hill-mid),#1f6b6b 26%)"/></linearGradient><linearGradient id="v-front" x1="0" y1="0" x2="0" y2=".62"><stop offset="0.0" style="stop-color:color-mix(in srgb,var(--grass),#e9f7a4 34%)"/><stop offset="1.0" style="stop-color:var(--grass)"/></linearGradient><radialGradient id="v-leaf" cx=".34" cy=".28" r=".85"><stop offset="0.0" style="stop-color:color-mix(in srgb,var(--leaf),#f2ffc0 58%)"/><stop offset="0.5" style="stop-color:var(--leaf)"/><stop offset="1.0" style="stop-color:color-mix(in srgb,var(--leaf),#1d5f63 42%)"/></radialGradient><radialGradient id="v-leaf2" cx=".34" cy=".28" r=".85"><stop offset="0.0" style="stop-color:color-mix(in srgb,var(--leaf-2),#fff6b8 55%)"/><stop offset="0.5" style="stop-color:var(--leaf-2)"/><stop offset="1.0" style="stop-color:color-mix(in srgb,var(--leaf-2),#2f8a86 45%)"/></radialGradient><linearGradient id="v-trunk" x1="0" y1="0" x2="1" y2="0"><stop offset="0.0" style="stop-color:color-mix(in srgb,var(--trunk),#ffd9ab 30%)"/><stop offset="1.0" style="stop-color:color-mix(in srgb,var(--trunk),#5a2f4a 35%)"/></linearGradient><linearGradient id="v-wall" x1="0" y1="0" x2="1" y2="1"><stop offset="0.0" style="stop-color:color-mix(in srgb,var(--house),#ffffff 24%)"/><stop offset="1.0" style="stop-color:color-mix(in srgb,var(--house),#c98bb0 38%)"/></linearGradient><linearGradient id="v-roof" x1="0" y1="0" x2="1" y2="1"><stop offset="0.0" style="stop-color:color-mix(in srgb,var(--roof),#ffd0b0 42%)"/><stop offset="0.5" style="stop-color:var(--roof)"/><stop offset="1.0" style="stop-color:color-mix(in srgb,var(--roof),#6b3f8f 40%)"/></linearGradient><linearGradient id="v-win" x1="0" y1="0" x2="0" y2="1"><stop offset="0.0" style="stop-color:#fff3b8"/><stop offset="1.0" style="stop-color:var(--window)"/></linearGradient><radialGradient id="v-glow" ><stop offset="0" style="stop-color:var(--window);stop-opacity:0.75"/><stop offset="1" style="stop-color:var(--window);stop-opacity:0"/></radialGradient><linearGradient id="v-path" x1="0" y1="0" x2="0" y2="1"><stop offset="0.0" style="stop-color:color-mix(in srgb,var(--grass),#fff3d0 70%)"/><stop offset="1.0" style="stop-color:color-mix(in srgb,var(--grass),#fff3d0 22%)"/></linearGradient><radialGradient id="v-pinkp" cx=".34" cy=".28" r=".85"><stop offset="0.0" style="stop-color:#fff0f3"/><stop offset="0.5" style="stop-color:#ffb3c4"/><stop offset="1.0" style="stop-color:#f58ba6"/></radialGradient><radialGradient id="v-lavp" cx=".34" cy=".28" r=".85"><stop offset="0.0" style="stop-color:#f8f4ff"/><stop offset="0.5" style="stop-color:#cdbcff"/><stop offset="1.0" style="stop-color:#a48cf0"/></radialGradient><radialGradient id="v-peachp" cx=".34" cy=".28" r=".85"><stop offset="0.0" style="stop-color:#fff6e6"/><stop offset="0.5" style="stop-color:#ffcf9b"/><stop offset="1.0" style="stop-color:#ff9f6e"/></radialGradient><radialGradient id="v-butter" cx=".34" cy=".28" r=".85"><stop offset="0.0" style="stop-color:#fffbe0"/><stop offset="0.5" style="stop-color:#ffe08a"/><stop offset="1.0" style="stop-color:#ffba52"/></radialGradient><linearGradient id="v-stem" x1="0" y1="0" x2="0" y2="1"><stop offset="0.0" style="stop-color:#a4e2ad"/><stop offset="1.0" style="stop-color:#4b9a78"/></linearGradient><radialGradient id="v-pip" cx=".34" cy=".28" r=".85"><stop offset="0.0" style="stop-color:#fff7c9"/><stop offset="0.5" style="stop-color:#ffd966"/><stop offset="1.0" style="stop-color:#ffae4d"/></radialGradient><linearGradient id="v-aur" x1="0" y1="0" x2="1" y2="0"><stop offset="0" style="stop-color:#8fdcb4;stop-opacity:0"/><stop offset="0.35" style="stop-color:#8fdcb4;stop-opacity:0.55"/><stop offset="0.7" style="stop-color:#a8b8ff;stop-opacity:0.45"/><stop offset="1" style="stop-color:#d9c7ff;stop-opacity:0"/></linearGradient><linearGradient id="v-aurm" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:#ffffff;stop-opacity:0"/><stop offset="0.55" style="stop-color:#ffffff;stop-opacity:1"/><stop offset="1" style="stop-color:#ffffff;stop-opacity:0"/></linearGradient><mask id="v-m" maskContentUnits="objectBoundingBox"><rect width="1" height="1" fill="url(#v-aurm)"/></mask></defs>
+      <g class="aurora" mask="url(#v-m)"><path d="M-20 150C140 40 300 190 470 100S800 30 1020 130V210C820 120 640 200 470 190S140 150 -20 240Z" fill="url(#v-aur)"/></g>
+      <g class="stars" fill="var(--celest)"><circle cx="90" cy="48" r="1.8"/><circle cx="318" cy="38" r="2"/><circle cx="402" cy="110" r="1.4"/><circle cx="566" cy="34" r="1.6"/><circle cx="640" cy="64" r="1.4"/><circle cx="932" cy="150" r="1.6"/><circle cx="960" cy="196" r="1.5"/><circle cx="36" cy="132" r="1.6"/><circle cx="236" cy="140" r="1.4"/><circle cx="486" cy="26" r="1.5"/><circle cx="700" cy="30" r="1.5"/><path class="tw " d="M0 -14C1.4 -3.4 3.4 -1.4 14 0C3.4 1.4 1.4 3.4 0 14C-1.4 3.4 -3.4 1.4 -14 0C-3.4 -1.4 -1.4 -3.4 0 -14Z" transform="translate(60 86) scale(0.6)"/><path class="tw d2" d="M0 -14C1.4 -3.4 3.4 -1.4 14 0C3.4 1.4 1.4 3.4 0 14C-1.4 3.4 -3.4 1.4 -14 0C-3.4 -1.4 -1.4 -3.4 0 -14Z" transform="translate(262 60) scale(0.8)"/><path class="tw d3" d="M0 -14C1.4 -3.4 3.4 -1.4 14 0C3.4 1.4 1.4 3.4 0 14C-1.4 3.4 -3.4 1.4 -14 0C-3.4 -1.4 -1.4 -3.4 0 -14Z" transform="translate(610 120) scale(0.55)"/><path class="tw d2" d="M0 -14C1.4 -3.4 3.4 -1.4 14 0C3.4 1.4 1.4 3.4 0 14C-1.4 3.4 -3.4 1.4 -14 0C-3.4 -1.4 -1.4 -3.4 0 -14Z" transform="translate(905 186) scale(0.6)"/><path class="tw d3" d="M0 -14C1.4 -3.4 3.4 -1.4 14 0C3.4 1.4 1.4 3.4 0 14C-1.4 3.4 -3.4 1.4 -14 0C-3.4 -1.4 -1.4 -3.4 0 -14Z" transform="translate(372 70) scale(0.5)"/><path class="tw " d="M0 -14C1.4 -3.4 3.4 -1.4 14 0C3.4 1.4 1.4 3.4 0 14C-1.4 3.4 -3.4 1.4 -14 0C-3.4 -1.4 -1.4 -3.4 0 -14Z" transform="translate(692 150) scale(0.5)"/></g>
       <g class="celest">
-        <circle class="glow" r="86" fill="var(--glow)"/>
-        <g class="sun"><circle r="34" fill="var(--celest)"/></g>
-        <g class="moon"><circle r="32" fill="var(--celest)"/><circle cx="-10" cy="-8" r="6" fill="rgba(80,70,120,.14)"/><circle cx="12" cy="8" r="8" fill="rgba(80,70,120,.12)"/><circle cx="6" cy="-16" r="3.5" fill="rgba(80,70,120,.12)"/></g>
+        <circle r="92" fill="var(--glow)" opacity=".55"/><circle class="glow" r="62" fill="var(--glow)"/>
+        <g class="sun"><circle r="36" fill="url(#v-moon)"/><g class="sunface"><circle cx="-11" cy="-2" r="2.6"/><circle cx="11" cy="-2" r="2.6"/><path d="M-5 5q5 5 10 0" fill="none"/></g></g>
+        <g class="moon"><circle r="36" fill="url(#v-moon)"/><circle cx="-12" cy="-9" r="7" fill="#e8c67a" opacity=".45"/><circle cx="14" cy="9" r="9" fill="#e8b96f" opacity=".42"/><circle cx="7" cy="-19" r="4" fill="#e8c67a" opacity=".42"/></g>
       </g>
-
-      <!-- clouds -->
-      <g fill="var(--cloud)">
-        <g class="cloud c1"><rect x="130" y="102" width="130" height="28" rx="14"/><circle cx="176" cy="102" r="20"/><circle cx="214" cy="98" r="24"/></g>
-        <g class="cloud c2"><rect x="560" y="66" width="104" height="22" rx="11"/><circle cx="596" cy="66" r="15"/><circle cx="626" cy="63" r="18"/></g>
-        <g class="cloud c3"><rect x="720" y="150" width="84" height="18" rx="9"/><circle cx="748" cy="150" r="12"/><circle cx="772" cy="148" r="14"/></g>
-      </g>
-
-      <!-- far hills with tree and house -->
-      <path d="M0 252C140 208 290 218 420 244S700 258 830 224 940 214 1000 228V380H0Z" fill="var(--hill-far)"/>
+      <g class="rainbow"><circle cx="430" cy="330" r="262" fill="none" stroke="#ffc2cf" stroke-width="13"/><circle cx="430" cy="330" r="249" fill="none" stroke="#ffd9b8" stroke-width="13"/><circle cx="430" cy="330" r="236" fill="none" stroke="#ffeaa3" stroke-width="13"/><circle cx="430" cy="330" r="223" fill="none" stroke="#bfeed3" stroke-width="13"/><circle cx="430" cy="330" r="210" fill="none" stroke="#c4e3fa" stroke-width="13"/><circle cx="430" cy="330" r="197" fill="none" stroke="#ddd0ff" stroke-width="13"/></g>
+      <g transform="translate(196 98) scale(1.05)"><g class="cloud c1"><path d="M-62 22a19 19 0 0 1 2-38a26 26 0 0 1 42-16a32 32 0 0 1 58 10a21 21 0 0 1 22 44z" fill="url(#v-cloud)"/><path d="M-44 -14a18 18 0 0 1 20 -12M-6 -30a22 22 0 0 1 26 -2" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" opacity=".45"/></g></g><g transform="translate(610 60) scale(0.72)"><g class="cloud c2"><path d="M-62 22a19 19 0 0 1 2-38a26 26 0 0 1 42-16a32 32 0 0 1 58 10a21 21 0 0 1 22 44z" fill="url(#v-cloud)"/><path d="M-44 -14a18 18 0 0 1 20 -12M-6 -30a22 22 0 0 1 26 -2" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" opacity=".45"/></g></g><g transform="translate(930 96) scale(0.6)"><g class="cloud c3"><path d="M-62 22a19 19 0 0 1 2-38a26 26 0 0 1 42-16a32 32 0 0 1 58 10a21 21 0 0 1 22 44z" fill="url(#v-cloud)"/><path d="M-44 -14a18 18 0 0 1 20 -12M-6 -30a22 22 0 0 1 26 -2" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" opacity=".45"/></g></g>
+      <path d="M0 252C140 208 290 218 420 244S700 258 830 224 940 214 1000 228V380H0Z" fill="url(#v-far)"/>
+      <path d="M0 252C140 208 290 218 420 244S700 258 830 224 940 214 1000 228" fill="none" stroke="#fff" stroke-width="3" opacity=".22"/>
+      <g transform="translate(64 246) scale(1)"><path d="M-3.500 0v-26h7v26z" fill="url(#v-trunk)"/><circle cy="-40" r="22" fill="url(#v-leaf2)"/></g><g transform="translate(94 240) scale(0.72)"><path d="M-3.500 0v-26h7v26z" fill="url(#v-trunk)"/><circle cy="-40" r="22" fill="url(#v-leaf2)"/></g><g transform="translate(170 238) scale(1)" class="bigtree"><path d="M-6 0q3 -26 0 -54h12q-3 28 1 54z" fill="url(#v-trunk)"/><circle cx="-26" cy="-58" r="22" fill="url(#v-leaf)"/><circle cx="27" cy="-60" r="24" fill="url(#v-leaf)"/><circle cx="0" cy="-80" r="35" fill="url(#v-leaf)"/><g fill="url(#v-pinkp)"><path d="M0 30C-34 8 -42 -10 -34 -24C-26 -37 -8 -36 0 -20C8 -36 26 -37 34 -24C42 -10 34 8 0 30Z" transform="translate(-14 -74) scale(.17)"/><path d="M0 30C-34 8 -42 -10 -34 -24C-26 -37 -8 -36 0 -20C8 -36 26 -37 34 -24C42 -10 34 8 0 30Z" transform="translate(17 -88) scale(.15)"/><path d="M0 30C-34 8 -42 -10 -34 -24C-26 -37 -8 -36 0 -20C8 -36 26 -37 34 -24C42 -10 34 8 0 30Z" transform="translate(26 -56) scale(.15)"/><path d="M0 30C-34 8 -42 -10 -34 -24C-26 -37 -8 -36 0 -20C8 -36 26 -37 34 -24C42 -10 34 8 0 30Z" transform="translate(-28 -54) scale(.13)"/></g></g><g transform="translate(930 230) scale(1.05)"><path d="M-3.500 0v-26h7v26z" fill="url(#v-trunk)"/><circle cy="-40" r="22" fill="url(#v-leaf2)"/></g><g transform="translate(756 250) scale(0.8)"><path d="M-3.500 0v-26h7v26z" fill="url(#v-trunk)"/><circle cy="-40" r="22" fill="url(#v-leaf2)"/></g><g transform="translate(388 250) scale(0.6)" class="roomy"><path d="M-3.500 0v-26h7v26z" fill="url(#v-trunk)"/><circle cy="-40" r="22" fill="url(#v-leaf2)"/></g>
       <g>
-        <rect x="165" y="186" width="10" height="44" rx="4" fill="var(--trunk)"/>
-        <circle cx="170" cy="164" r="34" fill="var(--leaf)"/>
-        <circle cx="146" cy="180" r="20" fill="var(--leaf)"/>
-        <circle cx="196" cy="178" r="22" fill="var(--leaf)"/>
-        <circle cx="160" cy="154" r="14" fill="var(--leaf-2)" opacity=".7"/>
+        <circle class="lamp" cx="843" cy="213" r="34" fill="url(#v-glow)"/>
+        <rect x="846" y="164" width="11" height="24" rx="3" fill="url(#v-roof)"/>
+        <g class="smoke" fill="url(#v-pinkp)"><path d="M0 30C-34 8 -42 -10 -34 -24C-26 -37 -8 -36 0 -20C8 -36 26 -37 34 -24C42 -10 34 8 0 30Z" transform="translate(852 152) scale(.14)"/><path d="M0 30C-34 8 -42 -10 -34 -24C-26 -37 -8 -36 0 -20C8 -36 26 -37 34 -24C42 -10 34 8 0 30Z" transform="translate(861 136) scale(.19)"/></g>
+        <path d="M796 236v-40h58v40z" fill="url(#v-wall)"/>
+        <path d="M784 203Q806 190 825 162Q844 190 866 203Q860 209 852 204Q845 210 837 204Q831 210 825 204Q819 210 812 204Q805 210 798 204Q790 209 784 203Z" fill="url(#v-roof)"/>
+        <path d="M808 236v-15a10 10 0 0 1 20 0v15z" fill="var(--door)"/><circle cx="824" cy="226" r="1.500" fill="#ffe08a"/>
+        <rect x="836" y="211" width="13" height="13" rx="4" fill="url(#v-win)"/><path d="M842.500 211v13M836 217.500h13" stroke="var(--roof)" stroke-width="1.600"/>
+        <circle cx="825" cy="190" r="4.500" fill="url(#v-win)"/>
       </g>
-      <g>
-        <rect x="796" y="196" width="58" height="36" rx="5" fill="var(--house)"/>
-        <path d="M788 200L825 168 862 200z" fill="var(--roof)"/>
-        <rect x="840" y="170" width="9" height="18" rx="2" fill="var(--roof)"/>
-        <path d="M814 232v-16a9 9 0 0 1 18 0v16z" fill="var(--door)"/>
-        <rect x="838" y="208" width="10" height="10" rx="3" fill="var(--window)"/>
-      </g>
-
-      <!-- mid hill -->
-      <path d="M0 290C130 262 270 270 410 288S660 306 800 272 940 262 1000 272V380H0Z" fill="var(--hill-mid)"/>
-
-      <!-- fireflies (night) -->
-      <g class="flies" fill="var(--celest)">
-        <circle class="fly" cx="300" cy="260" r="3"/><circle class="fly f2" cx="560" cy="246" r="2.6"/><circle class="fly f3" cx="700" cy="268" r="3"/><circle class="fly f4" cx="120" cy="254" r="2.4"/>
-      </g>
-
-      <!-- front hill (matches the page background) -->
-      <path d="M0 330C150 306 320 312 470 326S760 340 900 318 970 312 1000 316V380H0Z" fill="var(--grass)"/>
-
-      <!-- flowers -->
-      <g>
-        <path d="M110 346v-22M880 340v-20M640 352v-18" stroke="var(--leaf-2)" stroke-width="3" stroke-linecap="round"/>
-        <circle cx="110" cy="320" r="8" fill="#ffc2d1"/><circle cx="110" cy="320" r="3" fill="#ffe08a"/>
-        <circle cx="880" cy="316" r="8" fill="#d9c9ff"/><circle cx="880" cy="316" r="3" fill="#ffe08a"/>
-        <circle cx="640" cy="330" r="7" fill="#ffd9a8"/><circle cx="640" cy="330" r="2.6" fill="#ffe08a"/>
-      </g>
-
-      <!-- Pip -->
-      <g class="pip">
-        <ellipse cx="716" cy="350" rx="17" ry="15" fill="#ffd966"/>
-        <path d="M699 349l-9 3 9 3z" fill="#ffab73"/>
-        <circle cx="708" cy="346" r="2.3" fill="#3b2a2a"/>
-        <path d="M714 335q-1-8 4-10M719 336q3-7 8-7" stroke="#ffd966" stroke-width="3" stroke-linecap="round" fill="none"/>
-      </g>
+      <path d="M0 290C130 262 270 270 410 288S660 306 800 272 940 262 1000 272V380H0Z" fill="url(#v-mid)"/>
+      <path d="M0 290C130 262 270 270 410 288S660 306 800 272 940 262 1000 272" fill="none" stroke="#fff" stroke-width="3" opacity=".2"/>
+      <path d="M812 270C806 292 760 296 742 312S752 340 700 352L772 352C806 334 780 318 802 306S836 288 828 268Z" fill="url(#v-path)"/>
+      <g transform="translate(300 292) scale(0.62)"><path d="M0 0q-3 -16 0 -30" fill="none" stroke="url(#v-stem)" stroke-width="3.6" stroke-linecap="round"/><path d="M0 -4q-13 1 -15 -10q12 -2 15 10zM0 -9q11 0 13 -9q-11 -1 -13 9z" fill="url(#v-stem)"/><g transform="translate(0 -36)"><ellipse rx="5.6" ry="8" cy="-7.4" transform="rotate(0)" fill="url(#v-lavp)"/><ellipse rx="5.6" ry="8" cy="-7.4" transform="rotate(72)" fill="url(#v-lavp)"/><ellipse rx="5.6" ry="8" cy="-7.4" transform="rotate(144)" fill="url(#v-lavp)"/><ellipse rx="5.6" ry="8" cy="-7.4" transform="rotate(216)" fill="url(#v-lavp)"/><ellipse rx="5.6" ry="8" cy="-7.4" transform="rotate(288)" fill="url(#v-lavp)"/><circle r="4.6" fill="url(#v-butter)"/></g></g><g transform="translate(322 296) scale(0.5)"><path d="M0 0q-3 -16 0 -30" fill="none" stroke="url(#v-stem)" stroke-width="3.6" stroke-linecap="round"/><path d="M0 -4q-13 1 -15 -10q12 -2 15 10zM0 -9q11 0 13 -9q-11 -1 -13 9z" fill="url(#v-stem)"/><g transform="translate(0 -36)"><ellipse rx="5.6" ry="8" cy="-7.4" transform="rotate(0)" fill="url(#v-pinkp)"/><ellipse rx="5.6" ry="8" cy="-7.4" transform="rotate(72)" fill="url(#v-pinkp)"/><ellipse rx="5.6" ry="8" cy="-7.4" transform="rotate(144)" fill="url(#v-pinkp)"/><ellipse rx="5.6" ry="8" cy="-7.4" transform="rotate(216)" fill="url(#v-pinkp)"/><ellipse rx="5.6" ry="8" cy="-7.4" transform="rotate(288)" fill="url(#v-pinkp)"/><circle r="4.6" fill="url(#v-butter)"/></g></g><g transform="translate(884 284) scale(0.6)"><path d="M0 0q-3 -16 0 -30" fill="none" stroke="url(#v-stem)" stroke-width="3.6" stroke-linecap="round"/><path d="M0 -4q-13 1 -15 -10q12 -2 15 10zM0 -9q11 0 13 -9q-11 -1 -13 9z" fill="url(#v-stem)"/><g transform="translate(0 -36)"><ellipse rx="5.6" ry="8" cy="-7.4" transform="rotate(0)" fill="url(#v-peachp)"/><ellipse rx="5.6" ry="8" cy="-7.4" transform="rotate(72)" fill="url(#v-peachp)"/><ellipse rx="5.6" ry="8" cy="-7.4" transform="rotate(144)" fill="url(#v-peachp)"/><ellipse rx="5.6" ry="8" cy="-7.4" transform="rotate(216)" fill="url(#v-peachp)"/><ellipse rx="5.6" ry="8" cy="-7.4" transform="rotate(288)" fill="url(#v-peachp)"/><circle r="4.6" fill="url(#v-butter)"/></g></g><g transform="translate(906 288) scale(0.5)"><path d="M0 0q-3 -16 0 -30" fill="none" stroke="url(#v-stem)" stroke-width="3.6" stroke-linecap="round"/><path d="M0 -4q-13 1 -15 -10q12 -2 15 10zM0 -9q11 0 13 -9q-11 -1 -13 9z" fill="url(#v-stem)"/><g transform="translate(0 -36)"><ellipse rx="5.6" ry="8" cy="-7.4" transform="rotate(0)" fill="url(#v-lavp)"/><ellipse rx="5.6" ry="8" cy="-7.4" transform="rotate(72)" fill="url(#v-lavp)"/><ellipse rx="5.6" ry="8" cy="-7.4" transform="rotate(144)" fill="url(#v-lavp)"/><ellipse rx="5.6" ry="8" cy="-7.4" transform="rotate(216)" fill="url(#v-lavp)"/><ellipse rx="5.6" ry="8" cy="-7.4" transform="rotate(288)" fill="url(#v-lavp)"/><circle r="4.6" fill="url(#v-butter)"/></g></g><g transform="translate(60 300) scale(0.55)"><path d="M0 0q-3 -16 0 -30" fill="none" stroke="url(#v-stem)" stroke-width="3.6" stroke-linecap="round"/><path d="M0 -4q-13 1 -15 -10q12 -2 15 10zM0 -9q11 0 13 -9q-11 -1 -13 9z" fill="url(#v-stem)"/><g transform="translate(0 -36)"><ellipse rx="5.6" ry="8" cy="-7.4" transform="rotate(0)" fill="url(#v-peachp)"/><ellipse rx="5.6" ry="8" cy="-7.4" transform="rotate(72)" fill="url(#v-peachp)"/><ellipse rx="5.6" ry="8" cy="-7.4" transform="rotate(144)" fill="url(#v-peachp)"/><ellipse rx="5.6" ry="8" cy="-7.4" transform="rotate(216)" fill="url(#v-peachp)"/><ellipse rx="5.6" ry="8" cy="-7.4" transform="rotate(288)" fill="url(#v-peachp)"/><circle r="4.6" fill="url(#v-butter)"/></g></g><path d="M0 0q-1 -8 -6 -11M0 0q0 -9 1 -14M0 0q1 -7 7 -10" transform="translate(210 286) scale(1)" fill="none" stroke="url(#v-stem)" stroke-width="2.6" stroke-linecap="round"/><path d="M0 0q-1 -8 -6 -11M0 0q0 -9 1 -14M0 0q1 -7 7 -10" transform="translate(560 308) scale(1)" fill="none" stroke="url(#v-stem)" stroke-width="2.6" stroke-linecap="round"/><path d="M0 0q-1 -8 -6 -11M0 0q0 -9 1 -14M0 0q1 -7 7 -10" transform="translate(700 304) scale(0.9)" fill="none" stroke="url(#v-stem)" stroke-width="2.6" stroke-linecap="round"/><path d="M0 0q-1 -8 -6 -11M0 0q0 -9 1 -14M0 0q1 -7 7 -10" transform="translate(960 284) scale(1)" fill="none" stroke="url(#v-stem)" stroke-width="2.6" stroke-linecap="round"/>
+      <g class="flies"><g class="fly "><circle cx="300" cy="250" r="9" fill="#ffe9a0" opacity=".22"/><circle cx="300" cy="250" r="3" fill="#fff3c0"/></g><g class="fly f2"><circle cx="560" cy="240" r="9" fill="#ffe9a0" opacity=".22"/><circle cx="560" cy="240" r="3" fill="#fff3c0"/></g><g class="fly f3"><circle cx="700" cy="262" r="9" fill="#ffe9a0" opacity=".22"/><circle cx="700" cy="262" r="3" fill="#fff3c0"/></g><g class="fly f4"><circle cx="120" cy="262" r="9" fill="#ffe9a0" opacity=".22"/><circle cx="120" cy="262" r="3" fill="#fff3c0"/></g><g class="fly f2"><circle cx="900" cy="250" r="9" fill="#ffe9a0" opacity=".22"/><circle cx="900" cy="250" r="3" fill="#fff3c0"/></g></g>
+      <path d="M0 330C150 306 320 312 470 326S760 340 900 318Q950 311 1000 312V380H0Z" fill="url(#v-front)"/>
+      <g transform="translate(108 348) scale(1)"><path d="M0 0q-3 -16 0 -30" fill="none" stroke="url(#v-stem)" stroke-width="3.6" stroke-linecap="round"/><path d="M0 -4q-13 1 -15 -10q12 -2 15 10zM0 -9q11 0 13 -9q-11 -1 -13 9z" fill="url(#v-stem)"/><g transform="translate(0 -36)"><ellipse rx="5.6" ry="8" cy="-7.4" transform="rotate(0)" fill="url(#v-pinkp)"/><ellipse rx="5.6" ry="8" cy="-7.4" transform="rotate(72)" fill="url(#v-pinkp)"/><ellipse rx="5.6" ry="8" cy="-7.4" transform="rotate(144)" fill="url(#v-pinkp)"/><ellipse rx="5.6" ry="8" cy="-7.4" transform="rotate(216)" fill="url(#v-pinkp)"/><ellipse rx="5.6" ry="8" cy="-7.4" transform="rotate(288)" fill="url(#v-pinkp)"/><circle r="4.6" fill="url(#v-butter)"/></g></g><g transform="translate(138 354) scale(0.72)"><path d="M0 0q-3 -16 0 -30" fill="none" stroke="url(#v-stem)" stroke-width="3.6" stroke-linecap="round"/><path d="M0 -4q-13 1 -15 -10q12 -2 15 10zM0 -9q11 0 13 -9q-11 -1 -13 9z" fill="url(#v-stem)"/><g transform="translate(0 -36)"><ellipse rx="5.6" ry="8" cy="-7.4" transform="rotate(0)" fill="url(#v-lavp)"/><ellipse rx="5.6" ry="8" cy="-7.4" transform="rotate(72)" fill="url(#v-lavp)"/><ellipse rx="5.6" ry="8" cy="-7.4" transform="rotate(144)" fill="url(#v-lavp)"/><ellipse rx="5.6" ry="8" cy="-7.4" transform="rotate(216)" fill="url(#v-lavp)"/><ellipse rx="5.6" ry="8" cy="-7.4" transform="rotate(288)" fill="url(#v-lavp)"/><circle r="4.6" fill="url(#v-butter)"/></g></g><g transform="translate(82 356) scale(0.66)"><path d="M0 0q-3 -16 0 -30" fill="none" stroke="url(#v-stem)" stroke-width="3.6" stroke-linecap="round"/><path d="M0 -4q-13 1 -15 -10q12 -2 15 10zM0 -9q11 0 13 -9q-11 -1 -13 9z" fill="url(#v-stem)"/><g transform="translate(0 -36)"><ellipse rx="5.6" ry="8" cy="-7.4" transform="rotate(0)" fill="url(#v-peachp)"/><ellipse rx="5.6" ry="8" cy="-7.4" transform="rotate(72)" fill="url(#v-peachp)"/><ellipse rx="5.6" ry="8" cy="-7.4" transform="rotate(144)" fill="url(#v-peachp)"/><ellipse rx="5.6" ry="8" cy="-7.4" transform="rotate(216)" fill="url(#v-peachp)"/><ellipse rx="5.6" ry="8" cy="-7.4" transform="rotate(288)" fill="url(#v-peachp)"/><circle r="4.6" fill="url(#v-butter)"/></g></g><g transform="translate(640 356) scale(0.86)"><path d="M0 0q-3 -16 0 -30" fill="none" stroke="url(#v-stem)" stroke-width="3.6" stroke-linecap="round"/><path d="M0 -4q-13 1 -15 -10q12 -2 15 10zM0 -9q11 0 13 -9q-11 -1 -13 9z" fill="url(#v-stem)"/><g transform="translate(0 -36)"><ellipse rx="5.6" ry="8" cy="-7.4" transform="rotate(0)" fill="url(#v-peachp)"/><ellipse rx="5.6" ry="8" cy="-7.4" transform="rotate(60)" fill="url(#v-peachp)"/><ellipse rx="5.6" ry="8" cy="-7.4" transform="rotate(120)" fill="url(#v-peachp)"/><ellipse rx="5.6" ry="8" cy="-7.4" transform="rotate(180)" fill="url(#v-peachp)"/><ellipse rx="5.6" ry="8" cy="-7.4" transform="rotate(240)" fill="url(#v-peachp)"/><ellipse rx="5.6" ry="8" cy="-7.4" transform="rotate(300)" fill="url(#v-peachp)"/><circle r="4.6" fill="url(#v-butter)"/></g></g><g transform="translate(664 360) scale(0.62)"><path d="M0 0q-3 -16 0 -30" fill="none" stroke="url(#v-stem)" stroke-width="3.6" stroke-linecap="round"/><path d="M0 -4q-13 1 -15 -10q12 -2 15 10zM0 -9q11 0 13 -9q-11 -1 -13 9z" fill="url(#v-stem)"/><g transform="translate(0 -36)"><ellipse rx="5.6" ry="8" cy="-7.4" transform="rotate(0)" fill="url(#v-pinkp)"/><ellipse rx="5.6" ry="8" cy="-7.4" transform="rotate(72)" fill="url(#v-pinkp)"/><ellipse rx="5.6" ry="8" cy="-7.4" transform="rotate(144)" fill="url(#v-pinkp)"/><ellipse rx="5.6" ry="8" cy="-7.4" transform="rotate(216)" fill="url(#v-pinkp)"/><ellipse rx="5.6" ry="8" cy="-7.4" transform="rotate(288)" fill="url(#v-pinkp)"/><circle r="4.6" fill="url(#v-butter)"/></g></g><g transform="translate(880 346) scale(1)"><path d="M0 0q-3 -16 0 -30" fill="none" stroke="url(#v-stem)" stroke-width="3.6" stroke-linecap="round"/><path d="M0 -4q-13 1 -15 -10q12 -2 15 10zM0 -9q11 0 13 -9q-11 -1 -13 9z" fill="url(#v-stem)"/><g transform="translate(0 -36)"><ellipse rx="5.6" ry="8" cy="-7.4" transform="rotate(0)" fill="url(#v-lavp)"/><ellipse rx="5.6" ry="8" cy="-7.4" transform="rotate(72)" fill="url(#v-lavp)"/><ellipse rx="5.6" ry="8" cy="-7.4" transform="rotate(144)" fill="url(#v-lavp)"/><ellipse rx="5.6" ry="8" cy="-7.4" transform="rotate(216)" fill="url(#v-lavp)"/><ellipse rx="5.6" ry="8" cy="-7.4" transform="rotate(288)" fill="url(#v-lavp)"/><circle r="4.6" fill="url(#v-butter)"/></g></g><g transform="translate(910 352) scale(0.7)"><path d="M0 0q-3 -16 0 -30" fill="none" stroke="url(#v-stem)" stroke-width="3.6" stroke-linecap="round"/><path d="M0 -4q-13 1 -15 -10q12 -2 15 10zM0 -9q11 0 13 -9q-11 -1 -13 9z" fill="url(#v-stem)"/><g transform="translate(0 -36)"><ellipse rx="5.6" ry="8" cy="-7.4" transform="rotate(0)" fill="url(#v-pinkp)"/><ellipse rx="5.6" ry="8" cy="-7.4" transform="rotate(72)" fill="url(#v-pinkp)"/><ellipse rx="5.6" ry="8" cy="-7.4" transform="rotate(144)" fill="url(#v-pinkp)"/><ellipse rx="5.6" ry="8" cy="-7.4" transform="rotate(216)" fill="url(#v-pinkp)"/><ellipse rx="5.6" ry="8" cy="-7.4" transform="rotate(288)" fill="url(#v-pinkp)"/><circle r="4.6" fill="url(#v-butter)"/></g></g><g transform="translate(262 346) scale(0.6)"><path d="M0 0q-3 -16 0 -30" fill="none" stroke="url(#v-stem)" stroke-width="3.6" stroke-linecap="round"/><path d="M0 -4q-13 1 -15 -10q12 -2 15 10zM0 -9q11 0 13 -9q-11 -1 -13 9z" fill="url(#v-stem)"/><g transform="translate(0 -36)"><ellipse rx="5.6" ry="8" cy="-7.4" transform="rotate(0)" fill="url(#v-peachp)"/><ellipse rx="5.6" ry="8" cy="-7.4" transform="rotate(72)" fill="url(#v-peachp)"/><ellipse rx="5.6" ry="8" cy="-7.4" transform="rotate(144)" fill="url(#v-peachp)"/><ellipse rx="5.6" ry="8" cy="-7.4" transform="rotate(216)" fill="url(#v-peachp)"/><ellipse rx="5.6" ry="8" cy="-7.4" transform="rotate(288)" fill="url(#v-peachp)"/><circle r="4.6" fill="url(#v-butter)"/></g></g>
+      <g transform="translate(226 346) scale(0.95)"><path d="M-5 0q2 -8 0 -14h10q-2 8 0 14z" fill="#fff3e0"/><path d="M-15 -11a15 14 0 0 1 30 0q-15 5 -30 0z" fill="url(#v-pinkp)"/><circle cx="-6" cy="-16" r="2.4" fill="#fff" opacity=".85"/><circle cx="4" cy="-19" r="2" fill="#fff" opacity=".85"/><circle cx="8" cy="-13" r="1.600" fill="#fff" opacity=".85"/></g><g transform="translate(248 350) scale(0.62)"><path d="M-5 0q2 -8 0 -14h10q-2 8 0 14z" fill="#fff3e0"/><path d="M-15 -11a15 14 0 0 1 30 0q-15 5 -30 0z" fill="url(#v-peachp)"/><circle cx="-6" cy="-16" r="2.4" fill="#fff" opacity=".85"/><circle cx="4" cy="-19" r="2" fill="#fff" opacity=".85"/><circle cx="8" cy="-13" r="1.600" fill="#fff" opacity=".85"/></g><g transform="translate(822 350) scale(0.8)"><path d="M-5 0q2 -8 0 -14h10q-2 8 0 14z" fill="#fff3e0"/><path d="M-15 -11a15 14 0 0 1 30 0q-15 5 -30 0z" fill="url(#v-lavp)"/><circle cx="-6" cy="-16" r="2.4" fill="#fff" opacity=".85"/><circle cx="4" cy="-19" r="2" fill="#fff" opacity=".85"/><circle cx="8" cy="-13" r="1.600" fill="#fff" opacity=".85"/></g><path d="M0 0q-1 -8 -6 -11M0 0q0 -9 1 -14M0 0q1 -7 7 -10" transform="translate(180 342) scale(1.1)" fill="none" stroke="url(#v-stem)" stroke-width="2.6" stroke-linecap="round"/><path d="M0 0q-1 -8 -6 -11M0 0q0 -9 1 -14M0 0q1 -7 7 -10" transform="translate(560 350) scale(1.1)" fill="none" stroke="url(#v-stem)" stroke-width="2.6" stroke-linecap="round"/><path d="M0 0q-1 -8 -6 -11M0 0q0 -9 1 -14M0 0q1 -7 7 -10" transform="translate(780 350) scale(1)" fill="none" stroke="url(#v-stem)" stroke-width="2.6" stroke-linecap="round"/><path d="M0 0q-1 -8 -6 -11M0 0q0 -9 1 -14M0 0q1 -7 7 -10" transform="translate(960 342) scale(1.1)" fill="none" stroke="url(#v-stem)" stroke-width="2.6" stroke-linecap="round"/><path d="M0 0q-1 -8 -6 -11M0 0q0 -9 1 -14M0 0q1 -7 7 -10" transform="translate(40 346) scale(1)" fill="none" stroke="url(#v-stem)" stroke-width="2.6" stroke-linecap="round"/><path d="M0 0q-1 -8 -6 -11M0 0q0 -9 1 -14M0 0q1 -7 7 -10" transform="translate(330 346) scale(1)" fill="none" stroke="url(#v-stem)" stroke-width="2.6" stroke-linecap="round"/>
+      <g class="pip"><ellipse cx="716" cy="365" rx="15" ry="2.600" fill="#1c3a3a" opacity=".22"/><path d="M714 336q-2 -8 3 -11M719 336q3 -7 9 -7" stroke="#ffc552" stroke-width="3.400" stroke-linecap="round" fill="none"/><ellipse cx="716" cy="350" rx="18" ry="15.500" fill="url(#v-pip)"/><path d="M716 351q12 -5 15 3q-7 9 -15 -3z" fill="#ffab4a" opacity=".75"/><path d="M699.500 348l-9 3.500 9.500 3.500z" fill="#ff8f5c"/><circle cx="707" cy="346" r="2.500" fill="#3b2a2a"/><circle cx="706.200" cy="345.200" r=".9" fill="#fff"/><circle cx="711" cy="352.500" r="2.600" fill="#ff8fa6" opacity=".55"/></g>
     </svg>
+    <div class="grain" aria-hidden="true"></div>
 
     <div class="hero-inner">
       <button type="button" class="sky-chip" id="skyBtn" aria-label="Sky follows Philippine time. Press to preview other times of day.">
@@ -121,21 +121,26 @@
 
       <div class="title-block">
         <p class="eyebrow">your tiny planner</p>
-        <h1>Mochi's Meadow</h1>
+        <h1 id="viewTitle">Mochi’s Meadow</h1>
       </div>
 
       <div class="mochi-wrap">
         <div class="mochi" id="mochi" data-mood="sleepy" role="img" aria-label="Mochi, a pink blob with a leaf sprout. Click to say hi.">
           <svg viewBox="0 0 120 110" width="124" height="114" aria-hidden="true">
+            <defs>
+              <radialGradient id="m-body" cx=".34" cy=".22" r=".95"><stop stop-color="#fff3f5"/><stop offset=".38" stop-color="#ffc9d5"/><stop offset=".78" stop-color="#ff9fb8"/><stop offset="1" stop-color="#d98ad8"/></radialGradient>
+              <linearGradient id="m-leaf" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#d5f7b8"/><stop offset="1" stop-color="#4fb98e"/></linearGradient>
+              <radialGradient id="m-blush"><stop stop-color="#ff6f8f" stop-opacity=".85"/><stop offset="1" stop-color="#ff6f8f" stop-opacity="0"/></radialGradient>
+            </defs>
             <ellipse class="shadow" cx="60" cy="102" rx="34" ry="5"/>
             <path class="body" d="M16 70c0-28 19-50 44-50s44 22 44 50c0 18-15 30-44 30S16 88 16 70z"/>
             <path class="shade" d="M20 78c4 14 18 22 40 22s36-8 40-22c-8 8-22 12-40 12S28 86 20 78z"/>
             <ellipse class="shine" cx="38" cy="46" rx="8" ry="5" transform="rotate(-30 38 46)"/>
-            <path class="sprout" d="M60 21c-2-9 3-15 11-16-1 8-4 13-11 16z"/>
-            <ellipse class="eye" id="eyeL" cx="44" cy="66" rx="5" ry="6.5"/>
-            <ellipse class="eye" id="eyeR" cx="76" cy="66" rx="5" ry="6.5"/>
-            <circle class="blush" cx="33" cy="77" r="6"/>
-            <circle class="blush" cx="87" cy="77" r="6"/>
+            <path class="sprout" d="M60 22C57 11 63 2 75 0C75 11 71 19 60 22Z"/><path class="sprout" d="M60 22C58 13 51 9 43 10C45 18 51 23 60 22Z"/><path d="M61 20C64 13 68 7 72 3" fill="none" stroke="#fff" stroke-width="1.500" stroke-linecap="round" opacity=".6"/>
+            <g class="eye" id="eyeL"><ellipse cx="44" cy="66" rx="5" ry="6.5"/><circle cx="42.400" cy="63.400" r="1.900" fill="#fff"/></g>
+            <g class="eye" id="eyeR"><ellipse cx="76" cy="66" rx="5" ry="6.5"/><circle cx="74.400" cy="63.400" r="1.900" fill="#fff"/></g>
+            <circle class="blush" cx="32" cy="76" r="9"/>
+            <circle class="blush" cx="88" cy="76" r="9"/>
             <path class="mouth" id="mouth" d="M56 80h8"/>
           </svg>
         </div>
@@ -147,77 +152,36 @@
   <main class="page">
 
     <section class="stats" aria-label="Your numbers">
-      <div class="stat" style="--chip: #ffe0c2; --chip-fg: #c2641f"><span class="stat-ic"><svg class="ic"><use href="#i-flame"/></svg></span><b id="statStreak">0</b><span class="stat-label">day streak</span></div>
-      <div class="stat" style="--chip: #cdf0dc; --chip-fg: #23814f"><span class="stat-ic"><svg class="ic"><use href="#i-check"/></svg></span><b id="statToday">0</b><span class="stat-label">done today</span></div>
-      <div class="stat" style="--chip: #ffd9e1; --chip-fg: #c2456a"><span class="stat-ic"><svg class="ic"><use href="#i-bell"/></svg></span><b id="statOverdue">0</b><span class="stat-label">overdue</span></div>
-      <div class="stat" style="--chip: #cfe6fb; --chip-fg: #2d6aa8"><span class="stat-ic"><svg class="ic"><use href="#i-hourglass"/></svg></span><b id="statFocus">0</b><span class="stat-label">focus minutes</span></div>
+      <button type="button" class="stat" data-go="progress" style="--chip: #ffe0c2; --chip-fg: #c2641f"><span class="stat-ic"><svg class="stat-art" viewBox="0 0 48 48" aria-hidden="true"><defs><linearGradient id="s-flame" x1=".2" y1="0" x2=".7" y2="1"><stop stop-color="#ffc06b"/><stop offset=".5" stop-color="#ff7a3d"/><stop offset="1" stop-color="#ef2f5f"/></linearGradient><linearGradient id="s-core" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#fffaf0"/><stop offset="1" stop-color="#ffd27a"/></linearGradient></defs><path d="M25 3C27 11 38 16 38 29A14 14 0 0 1 10 29C10 22 14 18 16 13C18 16 19 18 20 19C23 15 25 10 25 3Z" fill="url(#s-flame)"/><path d="M24 22C25 27 31 29 31 34A7 7 0 0 1 17 34C17 30 22 28 24 22Z" fill="url(#s-core)"/><path class="glint" d="M14 28C14 25.5 14.8 23.5 16 21.5"/></svg></span><b id="statStreak">0</b><span class="stat-label">day streak</span></button>
+      <button type="button" class="stat" data-go="done" style="--chip: #cdf0dc; --chip-fg: #23814f"><span class="stat-ic"><svg class="stat-art" viewBox="0 0 48 48" aria-hidden="true"><defs><linearGradient id="s-badge" gradientUnits="userSpaceOnUse" x1="10" y1="6" x2="38" y2="42"><stop stop-color="#a5d4ff"/><stop offset=".5" stop-color="#4f8ef7"/><stop offset="1" stop-color="#2a55d8"/></linearGradient></defs><g fill="url(#s-badge)"><circle cx="24" cy="24" r="14"/><circle cx="36" cy="24" r="7.5"/><circle cx="32.5" cy="32.5" r="7.5"/><circle cx="24" cy="36" r="7.5"/><circle cx="15.5" cy="32.5" r="7.5"/><circle cx="12" cy="24" r="7.5"/><circle cx="15.5" cy="15.5" r="7.5"/><circle cx="24" cy="12" r="7.5"/><circle cx="32.5" cy="15.5" r="7.5"/></g><path d="M16.5 24.5l5.2 5.2L32 19" fill="none" stroke="#fff" stroke-width="4.4" stroke-linecap="round" stroke-linejoin="round"/></svg></span><b id="statToday">0</b><span class="stat-label">done today</span></button>
+      <button type="button" class="stat" data-go="today" style="--chip: #ffd9e1; --chip-fg: #c2456a"><span class="stat-ic"><svg class="stat-art" viewBox="0 0 48 48" aria-hidden="true"><defs><linearGradient id="s-bell" x1=".15" y1="0" x2=".85" y2="1"><stop stop-color="#ffc0d6"/><stop offset=".5" stop-color="#ff5c96"/><stop offset="1" stop-color="#e0145a"/></linearGradient></defs><circle cx="24" cy="37.5" r="6" fill="#4f86f5"/><circle cx="24" cy="6.5" r="3.5" fill="#ff7dab"/><path d="M24 6C16 6 12.5 12 12.5 19C12.5 27 10 29.5 8 32.5C7 34.2 8 36 10 36H38C40 36 41 34.2 40 32.5C38 29.5 35.5 27 35.5 19C35.5 12 32 6 24 6Z" fill="url(#s-bell)"/><path class="glint" d="M17.5 20C17.5 15.5 19 12.8 21.5 11.4"/></svg></span><b id="statOverdue">0</b><span class="stat-label">overdue</span></button>
+      <button type="button" class="stat" data-go="focus" style="--chip: #cfe6fb; --chip-fg: #2d6aa8"><span class="stat-ic"><svg class="stat-art" viewBox="0 0 48 48" aria-hidden="true"><defs><linearGradient id="s-cap" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#c79bff"/><stop offset="1" stop-color="#7a3fd0"/></linearGradient><linearGradient id="s-glass" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#f3eaff"/><stop offset="1" stop-color="#cfb2f7"/></linearGradient><linearGradient id="s-sand" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#ff8fb5"/><stop offset="1" stop-color="#ee2f72"/></linearGradient></defs><path d="M14 9H34C34 18 27 20 27 24S34 30 34 39H14C14 30 21 28 21 24S14 18 14 9Z" fill="url(#s-glass)"/><path d="M17.2 16.5H30.8C29 19.8 25.5 21 24 24C22.5 21 19 19.8 17.2 16.5ZM15 38C16 32 20.5 31.5 24 28.5C27.5 31.5 32 32 33 38Z" fill="url(#s-sand)"/><rect x="10" y="4" width="28" height="7" rx="3.5" fill="url(#s-cap)"/><rect x="10" y="37" width="28" height="7" rx="3.5" fill="url(#s-cap)"/></svg></span><b id="statFocus">0</b><span class="stat-label">focus minutes</span></button>
     </section>
 
     <div class="layout">
-
-      <div class="col col-left">
-
-        <section class="sheet folders-sheet" aria-label="Months of the year">
-          <header class="sheet-head"><span class="head-ic" style="--chip: #ffe2c4; --chip-fg: #b8651f"><svg class="ic"><use href="#i-folder"/></svg></span><h2>Your year <span class="muted" id="yearLabel">2026</span></h2></header>
-          <div class="folders" id="folders" role="list"></div>
-        </section>
-
-        <section class="sheet cal-sheet" aria-label="Calendar">
-          <header class="sheet-head"><span class="head-ic" style="--chip: #e2d8ff; --chip-fg: #6244b3"><svg class="ic"><use href="#i-calendar"/></svg></span><h2>Calendar</h2>
-            <button type="button" class="chip-btn push" id="goToday">Today</button></header>
-          <div class="cal-nav">
-            <button type="button" class="icon-btn" id="prevMonth" aria-label="Previous month"><svg class="ic"><use href="#i-left"/></svg></button>
-            <h3 id="monthTitle">November 2026</h3>
-            <button type="button" class="icon-btn" id="nextMonth" aria-label="Next month"><svg class="ic"><use href="#i-right"/></svg></button>
-          </div>
-          <div class="dow" aria-hidden="true"><span>Sun</span><span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span></div>
-          <div class="days" id="days"></div>
-          <p class="legend"><span>Colored dots show what's due</span><span class="dotkey"><i></i> overdue</span><span class="selkey"><i></i> picked day</span></p>
-        </section>
-
-        <section class="sheet week-sheet" aria-label="This week">
-          <header class="sheet-head"><span class="head-ic" style="--chip: #cdf0dc; --chip-fg: #23814f"><svg class="ic"><use href="#i-chart"/></svg></span><h2>This week</h2></header>
-          <div class="week" id="week"></div>
-        </section>
-
-        <section class="sheet up-sheet" aria-label="Coming up">
-          <header class="sheet-head"><span class="head-ic" style="--chip: #cfe6fb; --chip-fg: #2d6aa8"><svg class="ic"><use href="#i-clock"/></svg></span><h2>Coming up</h2></header>
-          <ul class="ups" id="ups"></ul>
-          <p class="soft-empty" id="upsEmpty" hidden>Nothing scheduled ahead. Plan something cozy!</p>
-        </section>
-
-        <section class="sheet mix-sheet" aria-label="Task balance">
-          <header class="sheet-head"><span class="head-ic" style="--chip: #ffeaa3; --chip-fg: #9a7200"><svg class="ic"><use href="#i-sparkle"/></svg></span><h2>Your balance</h2></header>
-          <div class="prog">
-            <div class="prog-top"><b id="progText">0 of 0 done</b><span id="progPct">0%</span></div>
-            <div class="prog-track"><i id="progBar"></i></div>
-          </div>
-          <p class="mix-title">Still to do, by category</p>
-          <div class="mix" id="mix"></div>
-        </section>
-      </div>
-
-      <div class="col col-right">
-
-        <section class="sheet composer-sheet" aria-label="Add a task">
-          <header class="sheet-head"><span class="head-ic" style="--chip: #ffeaa3; --chip-fg: #9a7200"><svg class="ic"><use href="#i-plus"/></svg></span><h2 id="composerTitle">New task</h2></header>
+      <div class="col"><section class="sheet tasks-sheet" id="tasks" aria-label="Tasks">
+          <div class="composer-sheet">
+          <header class="sheet-head"><span class="head-ic" style="--chip: #ffeaa3; --chip-fg: #9a7200"><svg class="art"><use href="#h-plus"/></svg></span><h2 id="composerTitle">New task</h2></header>
           <form class="composer" id="taskForm" autocomplete="off">
             <div class="input-row">
               <label class="sr-only" for="taskInput">Task</label>
-              <input type="text" id="taskInput" placeholder="What needs tucking in?" maxlength="80">
-              <button type="submit" class="btn-main" id="addButton"><span id="addLabel">Add</span></button>
+              <input type="text" id="taskInput" placeholder="Tuck in a task…" enterkeyhint="done" maxlength="80">
+              <button type="submit" class="btn-main" id="addButton"><svg class="ic" aria-hidden="true"><use href="#i-plus"/></svg><span id="addLabel">Add</span></button>
             </div>
-
-            <div class="field">
-              <label for="dueInput">Due date</label>
-              <div class="row">
-                <input type="date" id="dueInput" class="date">
-                <div class="quick" role="group" aria-label="Quick dates">
+            <div class="quick-row"><div class="quick" role="group" aria-label="Quick dates">
                   <button type="button" class="chip-btn" data-quick="0">Today</button>
                   <button type="button" class="chip-btn" data-quick="1">Tomorrow</button>
                   <button type="button" class="chip-btn" data-quick="7">Next week</button>
                   <button type="button" class="chip-btn" data-quick="none">No date</button>
                 </div>
+              <button type="button" class="more-btn" id="moreBtn" aria-expanded="false" aria-controls="details"><span id="moreSum"></span><svg class="ic" aria-hidden="true"><use href="#i-down"/></svg></button></div>
+            <div class="details" id="details" hidden>
+
+            <div class="field">
+              <label for="dueInput">Due date</label>
+              <div class="row">
+                <input type="date" id="dueInput" class="date">
+                
               </div>
             </div>
 
@@ -244,12 +208,12 @@
                 </select>
               </div>
             </div>
+            </div>
             <button type="button" class="link-btn" id="cancelEdit" hidden>Cancel editing</button>
           </form>
-        </section>
-
-        <section class="sheet tasks-sheet" aria-label="Tasks">
-          <header class="sheet-head"><span class="head-ic" style="--chip: #ffd9e1; --chip-fg: #c2456a"><svg class="ic"><use href="#i-list"/></svg></span><h2>To-do pile</h2></header>
+        </div>
+          
+          <header class="sheet-head"><span class="head-ic" style="--chip: #ffd9e1; --chip-fg: #c2456a"><svg class="art"><use href="#h-list"/></svg></span><h2>To-do pile</h2></header>
 
           <nav class="tabs" id="tabs" role="tablist" aria-label="Show tasks">
             <span class="pill" id="pill" aria-hidden="true"></span>
@@ -260,6 +224,7 @@
           </nav>
 
           <div class="filter-row">
+            <label class="search"><svg class="ic" aria-hidden="true"><use href="#i-search"/></svg><span class="sr-only">Search tasks</span><input type="search" id="searchInput" placeholder="Search tasks"></label>
             <div class="catfilter" id="catFilter" role="group" aria-label="Filter by category"></div>
             <label class="sort"><span class="sr-only">Sort by</span>
               <select id="sortInput">
@@ -269,12 +234,8 @@
             </label>
           </div>
 
-          <p class="day-pill" id="dayPill" hidden>
-            <span id="dayPillText"></span>
-            <button type="button" id="clearDay" aria-label="Show all days"><svg class="ic"><use href="#i-x"/></svg></button>
-          </p>
-
           <ul class="list" id="taskList"></ul>
+          <button type="button" class="btn-soft show-more" id="showMore" hidden></button>
 
           <p class="empty" id="empty" hidden>
             <span class="empty-ic"><svg class="ic"><use href="#i-sprout"/></svg></span>
@@ -285,43 +246,132 @@
             <button type="button" class="link-btn" id="clearExamples" hidden>Remove the example tasks</button>
             <button type="button" class="link-btn" id="clearDone" hidden>Sweep away done tasks</button>
           </div>
+        </section></div>
+      <div class="col side">
+        <section class="sheet cal-sheet" id="calendar" aria-label="Calendar">
+          <header class="sheet-head"><span class="head-ic" style="--chip: #e2d8ff; --chip-fg: #6244b3"><svg class="art"><use href="#h-calendar"/></svg></span><h2>Calendar</h2>
+            <button type="button" class="chip-btn push" id="goToday">Today</button></header>
+          <div class="cal-nav">
+            <button type="button" class="icon-btn" id="prevMonth" aria-label="Previous month"><svg class="ic"><use href="#i-left"/></svg></button>
+            <h3 id="monthTitle">November 2026</h3>
+            <button type="button" class="icon-btn" id="nextMonth" aria-label="Next month"><svg class="ic"><use href="#i-right"/></svg></button>
+          </div>
+          <div class="dow" aria-hidden="true"><span>Sun</span><span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span></div>
+          <div class="days" id="days"></div>
+          <p class="legend"><span>Colored dots show what's due</span><span class="dotkey"><i></i> overdue</span><span class="selkey"><i></i> picked day</span></p>
         </section>
 
-        <section class="sheet focus-sheet" aria-label="Focus timer">
-          <header class="sheet-head"><span class="head-ic" style="--chip: #cfe6fb; --chip-fg: #2d6aa8"><svg class="ic"><use href="#i-timer"/></svg></span><h2>Focus nook</h2></header>
+        <section class="sheet focus-sheet" id="focus" aria-label="Focus timer">
+          <header class="sheet-head"><span class="head-ic" style="--chip: #cdf0dc"><svg class="art"><use href="#h-timer"/></svg></span><h2>Focus garden</h2></header>
+          <div class="zen-head">
+            <p id="zenTask"></p>
+            <button type="button" class="glass-btn" id="zenClose" aria-label="Shrink, keep the timer running"><svg class="ic" aria-hidden="true"><use href="#i-down"/></svg></button>
+          </div>
           <div class="focus">
-            <div class="ring-wrap">
-              <svg viewBox="0 0 120 120" class="ring" aria-hidden="true">
-                <circle class="ring-track" cx="60" cy="60" r="52"/>
-                <circle class="ring-bar" id="ringBar" cx="60" cy="60" r="52"/>
+            <div class="dial" id="dial">
+              <span class="halo" aria-hidden="true"></span>
+              <input type="range" class="sr-only" id="focusLen" min="5" max="60" step="5" value="25" aria-label="Session length in minutes">
+              <svg viewBox="0 0 300 300" aria-hidden="true">
+                <defs>
+                  <linearGradient id="v-roof2" x1="0" y1="0" x2="1" y2="1"><stop offset="0.0" style="stop-color:#ffc2a8"/><stop offset="1.0" style="stop-color:var(--roof)"/></linearGradient><radialGradient id="d-tree" cx=".34" cy=".28" r=".85"><stop offset="0.0" style="stop-color:color-mix(in srgb,var(--leaf),#f2ffc0 58%)"/><stop offset="0.5" style="stop-color:var(--leaf)"/><stop offset="1.0" style="stop-color:color-mix(in srgb,var(--leaf),#1d5f63 42%)"/></radialGradient><clipPath id="d-clip"><circle cx="150" cy="150" r="112"/></clipPath>
+                  <linearGradient id="d-sky" x1="0" y1="0" x2="0" y2="1"><stop class="ds-1"/><stop offset=".6" class="ds-2"/><stop offset="1" class="ds-3"/></linearGradient>
+                  <linearGradient id="d-ring" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#ffc2cf"/><stop offset="1" stop-color="#ff7b8d"/></linearGradient>
+                  <linearGradient id="d-orb" x1="0" y1="0" x2="1" y2="1"><stop class="orb-1"/><stop offset="1" class="orb-2"/></linearGradient>
+                  <linearGradient id="d-puff" x1="0" y1="0" x2="0" y2="1"><stop class="puff-1"/><stop offset="1" class="puff-2"/></linearGradient>
+                  <linearGradient id="d-front" x1="0" y1="0" x2="0" y2="1"><stop class="near-2"/><stop offset="1" class="front-2"/></linearGradient>
+                  <radialGradient id="d-blush"><stop stop-color="#ff6f8f" stop-opacity=".75"/><stop offset="1" stop-color="#ff6f8f" stop-opacity="0"/></radialGradient>
+                  <linearGradient id="d-hill" x1="0" y1="0" x2="1" y2=".3"><stop class="near-2"/><stop offset="1" class="near-1"/></linearGradient>
+                  <linearGradient id="d-hill2" x1="1" y1="0" x2="0" y2=".3"><stop class="far-2"/><stop offset="1" class="far-1"/></linearGradient>
+                </defs>
+                <circle class="ring-track" cx="150" cy="150" r="133"/>
+                <circle class="ring-bar" id="ringBar" stroke="url(#d-ring)" cx="150" cy="150" r="133" pathLength="1" transform="rotate(-90 150 150)"/>
+                <g clip-path="url(#d-clip)" id="plot">
+                  <rect x="36" y="36" width="228" height="228" fill="url(#d-sky)"/>
+                  <g class="d-stars" fill="#fff"><circle cx="72" cy="104" r="1.6"/><circle cx="98" cy="62" r="1.3"/><circle cx="204" cy="58" r="1.6"/><circle cx="236" cy="94" r="1.3"/><circle cx="52" cy="134" r="1.3"/><circle cx="152" cy="154" r="1.3"/></g>
+                  <g class="d-orb"><circle cx="232" cy="160" r="29" fill="url(#d-orb)" opacity=".28"/><circle cx="232" cy="160" r="19" fill="url(#d-orb)"/></g>
+                  <ellipse cx="225" cy="276" rx="120" ry="62" fill="url(#d-hill2)"/>
+                  <ellipse cx="130" cy="290" rx="160" ry="66" fill="url(#d-hill)"/>
+                  <g class="plant" id="plant" transform="translate(190 234)">
+                    <rect x="-30" y="-86" width="60" height="94" fill="transparent"/>
+                    <ellipse cx="0" cy="2" rx="17" ry="5" fill="#1f4a44" opacity=".35"/>
+                    <rect class="stem" x="-2.500" y="-46" width="5" height="47" rx="2.500" fill="#5bb98c"/>
+                    <path class="leaf l1" d="M0 -2C-20 -3 -26 -14 -26 -25C-11 -23 -2 -15 0 -2Z" fill="url(#f-leaf)"/>
+                    <path class="leaf l2" d="M0 -8C16 -9 22 -19 22 -28C9 -26 2 -20 0 -8Z" fill="url(#f-leaf)"/>
+                    <g class="bloom" id="bloom"></g>
+                  </g>
+                  <g class="mini" transform="translate(122 234) scale(1.4)">
+                    <ellipse cx="0" cy="1" rx="25" ry="4" fill="#1f4a44" opacity=".4"/>
+                    <g class="mini-in">
+                      
+                      <path d="M-25 -16C-25 -31 -14 -42 0 -42S25 -31 25 -16C25 -5 16 1 0 1S-25 -5 -25 -16Z" fill="url(#f-mochi)"/>
+                      <ellipse cx="-13" cy="-30" rx="5" ry="2.6" transform="rotate(-34 -13 -30)" fill="#fff" opacity=".85"/>
+                      <circle cx="-15" cy="-12" r="5.5" fill="url(#d-blush)"/><circle cx="17" cy="-12" r="5.5" fill="url(#d-blush)"/>
+                      <path d="M0 -41C-1 -49 4 -55 12 -56C12 -49 8 -43 0 -41ZM0 -41C-1 -46 -6 -49 -11 -48C-10 -43 -6 -41 0 -41Z" fill="url(#f-leaf)"/>
+                      <g class="eyes-open"><ellipse cx="-8" cy="-18" rx="2.500" ry="3.500"/><ellipse cx="10" cy="-18" rx="2.500" ry="3.500"/></g>
+                      <path class="eyes-shut" d="M-12 -17.500q4 3.500 8 0M6 -17.500q4 3.500 8 0"/>
+                      <path class="grin" d="M-2 -11q3 3 6 0"/>
+                    </g>
+                  </g>
+                </g>
+                <circle class="d-rim" cx="150" cy="150" r="110.5"/>
+                <circle class="ring-hit" id="ringHit" cx="150" cy="150" r="133"/>
+                <g class="knob" id="knob"><circle cx="150" cy="17" r="14"/><path d="M150 25C142 19.800 140 15.800 142.200 12.600C144.200 9.800 148 10.400 150 13.500C152 10.400 155.800 9.800 157.800 12.600C160 15.800 158 19.800 150 25Z"/></g>
               </svg>
-              <div class="ring-text">
-                <b id="timeText">25:00</b>
-                <span id="modeText">focus</span>
-              </div>
+              <div class="ring-text"><b id="timeText">25:00</b><span id="modeText"></span></div>
             </div>
             <div class="focus-side">
-              <div class="field">
-                <label for="focusTask">Studying with Mochi</label>
-                <select id="focusTask"></select>
+              <p class="focus-line" id="focusLine" aria-live="polite"></p>
+              <div class="presets" role="group" aria-label="Quick lengths">
+                <button type="button" class="chip-btn" data-len="15">15</button>
+                <button type="button" class="chip-btn" data-len="25">25</button>
+                <button type="button" class="chip-btn" data-len="45">45</button>
               </div>
-              <div class="field">
-                <label for="focusLen">Session length</label>
-                <select id="focusLen">
-                  <option value="15">15 min</option>
-                  <option value="25" selected>25 min</option>
-                  <option value="45">45 min</option>
-                </select>
-              </div>
+              <button type="button" class="chip-btn" id="zenOpen">Open full screen</button>
+              <label class="sr-only" for="focusTask">Working on</label>
+              <select id="focusTask"></select>
               <div class="focus-btns">
                 <button type="button" class="btn-main" id="focusGo">Start</button>
                 <button type="button" class="btn-soft" id="focusReset">Reset</button>
               </div>
+              <div class="zen-tools">
+                <button type="button" class="glass-btn wide" id="waterBtn"><svg class="ic" aria-hidden="true"><use href="#i-drop"/></svg>Water</button>
+                <button type="button" class="glass-btn wide" id="breatheBtn" aria-pressed="false"><svg class="ic" aria-hidden="true"><use href="#i-wind"/></svg>Breathe</button>
+                <button type="button" class="glass-btn wide" id="soundBtn" aria-pressed="false"><svg class="ic" aria-hidden="true"><use href="#i-sound"/></svg><span id="soundText">Sound off</span></button>
+              </div>
             </div>
           </div>
+          <div class="garden"><p id="gardenText"></p><div class="beds" id="beds"></div></div>
+        </section>
+      </div>
+    </div>
+
+    <section class="sheet folders-sheet" aria-label="Months of the year">
+          <header class="sheet-head"><span class="head-ic" style="--chip: #ffe2c4; --chip-fg: #b8651f"><svg class="art"><use href="#h-folder"/></svg></span><h2>Your year <span class="muted" id="yearLabel">2026</span></h2>
+            <span class="push steps"><button type="button" class="icon-btn" id="prevYear" aria-label="Previous year"><svg class="ic" aria-hidden="true"><use href="#i-left"/></svg></button><button type="button" class="icon-btn" id="nextYear" aria-label="Next year"><svg class="ic" aria-hidden="true"><use href="#i-right"/></svg></button></span></header>
+          <div class="folders" id="folders" role="list"></div>
         </section>
 
-      </div>
+    <div class="trio" id="progress">
+      <section class="sheet week-sheet" aria-label="This week">
+          <header class="sheet-head"><span class="head-ic" style="--chip: #cdf0dc; --chip-fg: #23814f"><svg class="art"><use href="#h-chart"/></svg></span><h2>This week</h2></header>
+          <div class="week" id="week"></div>
+        </section>
+
+      <section class="sheet mix-sheet" aria-label="Task balance">
+          <header class="sheet-head"><span class="head-ic" style="--chip: #ffeaa3; --chip-fg: #9a7200"><svg class="art"><use href="#h-sparkle"/></svg></span><h2>Your balance</h2></header>
+          <div class="prog">
+            <div class="prog-top"><b id="progText">0 of 0 done</b><span id="progPct">0%</span></div>
+            <div class="prog-track"><i id="progBar"></i></div>
+          </div>
+          <p class="mix-title">Still to do, by category</p>
+          <div class="mix" id="mix"></div>
+        </section>
+
+      <section class="sheet up-sheet" aria-label="Coming up">
+          <header class="sheet-head"><span class="head-ic" style="--chip: #cfe6fb; --chip-fg: #2d6aa8"><svg class="art"><use href="#h-clock"/></svg></span><h2>Coming up</h2></header>
+          <ul class="ups" id="ups"></ul>
+          <p class="soft-empty" id="upsEmpty" hidden>Nothing scheduled ahead. Plan something cozy!</p>
+        </section>
     </div>
   </main>
 
@@ -334,6 +384,13 @@
       <input type="file" id="importFile" accept="application/json,.json" hidden>
     </div>
   </footer>
+
+  <nav class="dock" id="dock" aria-label="Sections">
+    <button type="button" data-view="tasks" aria-current="page"><svg class="art" aria-hidden="true"><use href="#h-list"/></svg>Tasks</button>
+    <button type="button" data-view="calendar"><svg class="art" aria-hidden="true"><use href="#h-calendar"/></svg>Calendar</button>
+    <button type="button" data-view="focus"><svg class="art" aria-hidden="true"><use href="#h-timer"/></svg>Focus</button>
+    <button type="button" data-view="progress"><svg class="art" aria-hidden="true"><use href="#h-chart"/></svg>Progress</button>
+  </nav>
 
   <dialog class="dlg" id="dayDialog" aria-labelledby="dlgTitle">
     <div class="dlg-card">
@@ -355,6 +412,8 @@
       </form>
     </div>
   </dialog>
+
+  <div class="toast" id="toast" role="status" hidden><span id="toastText"></span><button type="button" id="toastUndo">Undo</button></div>
 
   <script src="script.js"></script>
 </body>

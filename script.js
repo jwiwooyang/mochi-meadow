@@ -20,19 +20,21 @@ const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 
 const FULLDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 const CATS = {
-  life:  { i: 'i-heart', n: 'Life' },
-  study: { i: 'i-book', n: 'Study' },
-  work:  { i: 'i-briefcase', n: 'Work' },
-  care:  { i: 'i-leaf', n: 'Self-care' },
-  move:  { i: 'i-dumbbell', n: 'Move' },
-  money: { i: 'i-coin', n: 'Money' }
+  life:  { i: 'c-life', n: 'Life' },
+  study: { i: 'c-study', n: 'Study' },
+  work:  { i: 'c-work', n: 'Work' },
+  care:  { i: 'c-care', n: 'Self-care' },
+  move:  { i: 'c-move', n: 'Move' },
+  money: { i: 'c-money', n: 'Money' }
 };
 const PRI = { 1: 'chill', 2: 'soon', 3: 'urgent' };
 const FOLDER_COLORS = ['#ffc9d6', '#bfeed3', '#ffd9b8', '#ffeaa3', '#ddd0ff', '#c4e3fa'];
 const BAR_COLORS = ['#ff9fb4', '#ffd95e', '#8fdcb4', '#a8d8f8', '#c9b8ff', '#ffbf94', '#ff8fa3'];
 const CONFETTI = ['#ff7b8d', '#ffd95e', '#8fdcb4', '#a8d8f8', '#ffc2cf', '#d9c7ff'];
 const ic = (id, cls) => '<svg class="ic' + (cls ? ' ' + cls : '') + '" aria-hidden="true"><use href="#' + id + '"/></svg>';
-const chipHTML = (cat) => '<span class="cchip" data-cat="' + cat + '">' + ic(CATS[cat].i) + '</span>';
+const catArt = (cat) => '<svg class="cart" aria-hidden="true"><use href="#' + CATS[cat].i + '"/></svg>';
+const chipHTML = (cat) => '<span class="cchip" data-cat="' + cat + '">' + catArt(cat) + '</span>';
+const PAGE_SIZE = 7;
 const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 
 // ---------- elements ----------
@@ -41,7 +43,7 @@ const el = {
   catPicker: $('#catPicker'), addLabel: $('#addLabel'), cancelEdit: $('#cancelEdit'), composerTitle: $('#composerTitle'), skyBtn: $('#skyBtn'), skyIcon: $('#skyIcon'), skyText: $('#skyText'),
   list: $('#taskList'), empty: $('#empty'), emptyText: $('#emptyText'),
   tabs: $('#tabs'), pill: $('#pill'), catFilter: $('#catFilter'), sort: $('#sortInput'),
-  dayPill: $('#dayPill'), dayPillText: $('#dayPillText'), clearDay: $('#clearDay'),
+  search: $('#searchInput'), showMore: $('#showMore'), more: $('#moreBtn'), moreSum: $('#moreSum'), details: $('#details'), dock: $('#dock'),
   clearDone: $('#clearDone'), clearExamples: $('#clearExamples'),
   folders: $('#folders'), yearLabel: $('#yearLabel'),
   monthTitle: $('#monthTitle'), days: $('#days'), prev: $('#prevMonth'), next: $('#nextMonth'), goToday: $('#goToday'),
@@ -53,7 +55,9 @@ const el = {
   streak: $('#statStreak'), doneToday: $('#statToday'), overdue: $('#statOverdue'), focusMin: $('#statFocus'),
   mochi: $('#mochi'), bubble: $('#bubble'), eyeL: $('#eyeL'), eyeR: $('#eyeR'), mouth: $('#mouth'),
   focusTask: $('#focusTask'), focusLen: $('#focusLen'), focusGo: $('#focusGo'), focusReset: $('#focusReset'),
-  ring: $('#ringBar'), ringWrap: $('.ring-wrap'), timeText: $('#timeText'), modeText: $('#modeText')
+  toast: $('#toast'), toastText: $('#toastText'), toastUndo: $('#toastUndo'),
+  dial: $('#dial'), knob: $('#knob'), plant: $('#plant'), bloom: $('#bloom'), focusSheet: $('#focus'), focusLine: $('#focusLine'),
+  ring: $('#ringBar'), timeText: $('#timeText'), modeText: $('#modeText')
 };
 
 // ---------- storage ----------
@@ -70,7 +74,7 @@ function noteSaved(ok) {
 }
 function writeStore() {
   try {
-    localStorage.setItem(STORE_KEY, JSON.stringify({ v: 2, tasks, focus, sort }));
+    localStorage.setItem(STORE_KEY, JSON.stringify({ v: 2, tasks, focus, sort, garden }));
     storageOk = true;
   } catch (e) { storageOk = false; }
   noteSaved(storageOk);
@@ -99,12 +103,15 @@ function seed() {
 const saved = readStore();
 let tasks = saved && Array.isArray(saved.tasks) ? saved.tasks : seed();
 let focus = saved && saved.focus ? saved.focus : { [addDays(today(), -1)]: 25 };
+let garden = saved && saved.garden && typeof saved.garden === 'object' ? saved.garden : {}; // finished sessions, by day
 let sort = saved && saved.sort ? saved.sort : 'date';
 
 // ---------- view state ----------
 let tab = 'today';
 let catFilter = 'all';
-let sel = null;
+let query = '';
+let expanded = false;
+let zen = false; // full-screen focus is open
 let picked = null;
 let dlgState = null;
 let viewY = parse(today()).getFullYear();
@@ -169,7 +176,24 @@ function animate(node, cls) {
   node.classList.add(cls);
   node.addEventListener('animationend', () => node.classList.remove(cls), { once: true });
 }
-el.mochi.addEventListener('click', () => { animate(el.mochi, 'wiggle'); say(pick(LINES.poke), 'happy', 1800); });
+// tap Mochi to hear which task to do next: late things first, then today's, most pressing first
+let pokes = 0;
+function nextUp() {
+  const td = today();
+  return tasks.filter(t => !t.done && (!t.due || t.due <= td))
+    .sort((a, b) => (b.pri - a.pri) || (a.due || '9999').localeCompare(b.due || '9999'));
+}
+el.mochi.addEventListener('click', () => {
+  animate(el.mochi, 'wiggle');
+  const next = nextUp();
+  if (!next.length) { say(pick(LINES.poke), 'happy', 1800); return; }
+  const t = next[pokes++ % next.length];
+  say('how about “' + (t.text.length > 34 ? t.text.slice(0, 33).trim() + '…' : t.text) + '”?', 'happy', 4200);
+  if (tab === 'today' || tab === 'all') {
+    const row = $('[data-id="' + CSS.escape(t.id) + '"]', el.list);
+    if (row) animate(row, 'nudge');
+  }
+});
 
 if (window.matchMedia('(hover: hover) and (pointer: fine)').matches) {
   window.addEventListener('pointermove', (e) => {
@@ -232,18 +256,17 @@ function dueInfo(t) {
 }
 function inView(t) {
   const td = today();
-  if (sel) return t.due === sel;
   if (tab === 'today') return !t.done && (!t.due || t.due <= td);
   if (tab === 'upcoming') return !t.done && t.due && t.due > td;
   if (tab === 'done') return t.done;
   return true;
 }
 function visibleTasks() {
-  const list = tasks.filter(t => inView(t) && (catFilter === 'all' || t.cat === catFilter));
+  const list = tasks.filter(t => (query ? t.text.toLowerCase().includes(query) : inView(t)) && (catFilter === 'all' || t.cat === catFilter));
   const byDate = (a, b) => (a.due || '9999').localeCompare(b.due || '9999');
   list.sort((a, b) => {
     if (a.done !== b.done) return a.done ? 1 : -1;
-    if (!sel && tab === 'done') return (b.doneAt || '').localeCompare(a.doneAt || '');
+    if (tab === 'done' && !query) return (b.doneAt || '').localeCompare(a.doneAt || '');
     if (sort === 'priority') return (b.pri - a.pri) || byDate(a, b);
     return byDate(a, b) || (b.pri - a.pri);
   });
@@ -259,6 +282,13 @@ function renderStats() {
   el.focusMin.textContent = focus[td] || 0;
 }
 
+// month folders nap when empty, wake up with tasks, and beam when everything is done
+const face = (d) => '<svg class="face" viewBox="0 0 34 13" aria-hidden="true">' + d + '</svg>';
+const FACES = {
+  asleep: face('<path d="M4 5q3 3 6 0M24 5q3 3 6 0M15.500 9h3"/>'),
+  awake: face('<path d="M7 4.500v1.500M27 4.500v1.500" stroke-width="4"/><path d="M14 7q3 4 6 0"/>'),
+  happy: face('<path d="M4 6q3-4 6 0M24 6q3-4 6 0M14 7q3 4.500 6 0"/>')
+};
 function renderFolders() {
   el.yearLabel.textContent = viewY;
   const nowY = parse(today()).getFullYear(), nowM = parse(today()).getMonth();
@@ -275,10 +305,10 @@ function renderFolders() {
     b.dataset.month = m;
     b.setAttribute('role', 'listitem');
     b.setAttribute('aria-label', name + ' ' + viewY + ', ' + open.length + ' to do');
-    b.innerHTML = '<span class="peek"></span><span class="body"><b></b><small></small></span>';
+    b.innerHTML = '<span class="peek"></span><span class="body">' + (open.length ? FACES.awake : inMonth.length ? FACES.happy : FACES.asleep) + '<b></b><small></small></span>';
     $('.peek', b).innerHTML = cats.map(chipHTML).join('');
     $('b', b).textContent = name.slice(0, 3);
-    $('small', b).textContent = open.length ? open.length + ' to do' : inMonth.length ? 'all done' : 'empty';
+    $('small', b).textContent = open.length ? open.length + ' to do' : inMonth.length ? 'all done' : 'napping';
     return b;
   }));
 }
@@ -324,9 +354,10 @@ function renderWeek() {
     const d = document.createElement('div');
     d.className = 'wcol' + (c.k === td ? ' is-today' : '');
     d.title = c.n + ' done on ' + c.label;
-    d.innerHTML = '<b>' + c.n + '</b><div class="wbar"></div><span>' + c.label.slice(0, 3) + '</span>';
+    d.innerHTML = '<b>' + c.n + '</b><div class="wtrack"><div class="wbar"></div></div><span>' + c.label.slice(0, 3) + '</span>';
     const bar = $('.wbar', d);
-    bar.style.setProperty('--h', Math.max(6, Math.round((c.n / max) * 62)) + 'px');
+    bar.style.setProperty('--h', Math.round((c.n / max) * 100) + '%');
+    bar.classList.toggle('up-face', c.n > 0);
     bar.style.setProperty('--c', BAR_COLORS[i % BAR_COLORS.length]);
     return d;
   }));
@@ -373,14 +404,43 @@ function buildTask(t) {
   return li;
 }
 
+// Group the list so late things stand apart from today's.
+function groupOf(t) {
+  const td = today();
+  if (t.done) return tab === 'done' ? (t.doneAt === td ? 'Finished today' : 'Finished earlier') : 'Done';
+  if (!t.due) return 'Anytime';
+  if (t.due < td) return 'Overdue';
+  if (t.due === td) return 'Today';
+  return daysBetween(td, t.due) < 7 ? 'Next 7 days' : 'Later';
+}
 function renderList() {
-  const shown = visibleTasks();
-  el.list.replaceChildren(...shown.map(buildTask));
+  const all = visibleTasks();
+  const shown = expanded ? all : all.slice(0, PAGE_SIZE);
+  const rows = [];
+  let last = null;
+  shown.forEach(t => {
+    const g = sort === 'date' || t.done ? groupOf(t) : 'Most pressing first';
+    if (g !== last) {
+      last = g;
+      const h = document.createElement('li');
+      h.className = 'group' + (g === 'Overdue' ? ' is-late' : '');
+      h.innerHTML = '<span></span>';
+      $('span', h).textContent = g;
+      if (g === 'Overdue') h.insertAdjacentHTML('beforeend', '<button type="button" class="link-btn" data-act="today">Move all to today</button>');
+      rows.push(h);
+    }
+    const row = buildTask(t);
+    if (g === 'Today') $('.tag.today', row)?.remove(); // the heading already says it
+    rows.push(row);
+  });
+  el.list.replaceChildren(...rows);
   freshId = null;
+  el.showMore.hidden = all.length <= PAGE_SIZE;
+  el.showMore.textContent = expanded ? 'Show fewer' : 'Show ' + (all.length - PAGE_SIZE) + ' more';
   el.empty.hidden = shown.length > 0;
   if (!shown.length) {
     el.emptyText.textContent =
-      sel ? 'Nothing tucked into this day yet.' :
+      query ? 'No tasks match that search.' :
       !tasks.length ? 'A clean meadow. Add your first task!' :
       catFilter !== 'all' ? 'No ' + CATS[catFilter].n.toLowerCase() + ' tasks here.' :
       tab === 'today' ? 'All clear for today. Go have a snack.' :
@@ -389,7 +449,19 @@ function renderList() {
   }
   el.clearDone.hidden = !tasks.some(t => t.done);
   el.clearExamples.hidden = !tasks.some(t => t.id.startsWith('ex-'));
+  balance();
 }
+// on wide screens, let the shorter column follow along when the list is much longer
+function balance() {
+  const layout = $('.layout'), side = $('.side');
+  if (zen || !side.offsetHeight) return;
+  layout.classList.add('loose');
+  const gap = layout.firstElementChild.offsetHeight - side.offsetHeight;
+  side.style.setProperty('--side-h', side.offsetHeight + 'px');
+  layout.classList.toggle('loose', gap > 120);
+}
+window.addEventListener('resize', balance);
+if (document.fonts && document.fonts.ready) document.fonts.ready.then(balance);
 
 function renderTabs() {
   const td = today();
@@ -397,11 +469,9 @@ function renderTabs() {
   $('#cUp').textContent = tasks.filter(t => !t.done && t.due && t.due > td).length;
   $('#cAll').textContent = tasks.length;
   $('#cDone').textContent = tasks.filter(t => t.done).length;
-  $$('.tabbtn').forEach(b => { const on = b.dataset.tab === tab; b.classList.toggle('is-active', on); b.setAttribute('aria-selected', on); });
+  $$('.tabbtn').forEach(b => { const on = b.dataset.tab === tab && !query; b.classList.toggle('is-active', on); b.setAttribute('aria-selected', on); });
   el.pill.style.transform = 'translateX(' + (['today', 'upcoming', 'all', 'done'].indexOf(tab) * 100) + '%)';
-  el.pill.style.opacity = sel ? 0.3 : 1;
-  el.dayPill.hidden = !sel;
-  if (sel) { const d = parse(sel); el.dayPillText.textContent = 'Showing ' + WEEKDAYS[d.getDay()] + ', ' + MONTHS[d.getMonth()].slice(0, 3) + ' ' + d.getDate(); }
+  el.pill.style.opacity = query ? 0 : 1;
 }
 
 function renderCatFilter() {
@@ -422,7 +492,7 @@ function renderCatFilter() {
 function renderFocusSelect() {
   const prev = el.focusTask.value;
   const open = tasks.filter(isOpen);
-  el.focusTask.replaceChildren(...[{ id: '', text: 'Anything (free focus)' }].concat(open).map(t => {
+  el.focusTask.replaceChildren(...[{ id: '', text: 'Free focus' }].concat(open).map(t => {
     const o = document.createElement('option');
     o.value = t.id;
     o.textContent = t.id ? CATS[t.cat].n + ' · ' + t.text : t.text;
@@ -434,7 +504,7 @@ function renderFocusSelect() {
 function renderPanels() {
   const td = today();
   const open = tasks.filter(isOpen);
-  const ahead = open.filter(t => t.due && t.due >= td)
+  const ahead = open.filter(t => t.due && t.due > td)
     .sort((a, b) => a.due.localeCompare(b.due) || (b.pri - a.pri)).slice(0, 5);
   el.upsEmpty.hidden = ahead.length > 0;
   el.ups.replaceChildren(...ahead.map(t => {
@@ -504,10 +574,10 @@ function openDialog(type, k) {
   if (!el.dlg.open && el.dlg.showModal) el.dlg.showModal();
   renderDialog();
 }
-function closeDialog() { if (el.dlg.open) el.dlg.close(); dlgState = null; }
+function closeDialog() { document.body.appendChild(el.toast); if (el.dlg.open) el.dlg.close(); dlgState = null; }
 el.dlgClose.addEventListener('click', closeDialog);
 el.dlg.addEventListener('click', (e) => { if (e.target === el.dlg) closeDialog(); });
-el.dlg.addEventListener('close', () => { dlgState = null; });
+el.dlg.addEventListener('close', () => { document.body.appendChild(el.toast); dlgState = null; });
 el.dlgForm.addEventListener('submit', (e) => {
   e.preventDefault();
   const text = el.dlgInput.value.trim();
@@ -531,7 +601,7 @@ el.ups.addEventListener('click', (e) => {
 });
 
 function renderAll() {
-  renderStats(); renderFolders(); renderCalendar(); renderWeek(); renderPanels(); renderTabs(); renderCatFilter(); renderDialog(); renderList(); renderFocusSelect();
+  renderGarden(); renderStats(); renderFolders(); renderCalendar(); renderWeek(); renderPanels(); renderTabs(); renderCatFilter(); renderDialog(); renderList(); renderFocusSelect();
 }
 function renderSides() {
   renderStats(); renderFolders(); renderCalendar(); renderWeek(); renderPanels(); renderTabs(); renderFocusSelect();
@@ -549,13 +619,28 @@ function syncQuickChips() {
     const q = b.dataset.quick;
     const want = q === 'none' ? '' : addDays(today(), Number(q));
     b.classList.toggle('on', el.due.value === want);
+    b.setAttribute('aria-pressed', el.due.value === want);
   });
+  // the closed form still shows what a new task will get
+  const cat = radio('cat') || 'life';
+  const quick = $('.chip-btn.on[data-quick]');
+  const d = el.due.value && !quick ? parse(el.due.value) : null;
+  el.moreSum.innerHTML = chipHTML(cat) + CATS[cat].n + ', ' + PRI[radio('pri') || 2]
+    + (d ? ', ' + MONTHS[d.getMonth()].slice(0, 3) + ' ' + d.getDate() : '')
+    + (el.repeat.value !== 'none' ? ', ' + el.repeat.value : '');
 }
 $$('[data-quick]').forEach(b => b.addEventListener('click', () => {
   el.due.value = b.dataset.quick === 'none' ? '' : addDays(today(), Number(b.dataset.quick));
   syncQuickChips();
 }));
 el.due.addEventListener('input', syncQuickChips);
+function setDetails(open) {
+  el.details.hidden = !open;
+  el.more.setAttribute('aria-expanded', open);
+}
+el.more.addEventListener('click', () => setDetails(el.details.hidden));
+el.form.addEventListener('change', syncQuickChips);
+
 
 function jumpToMonthOf(dateStr) {
   if (!dateStr) return;
@@ -570,6 +655,9 @@ function leaveEditMode() {
   el.cancelEdit.hidden = true;
   el.input.value = '';
   el.repeat.value = 'none';
+  el.due.value = today();
+  setDetails(false);
+  syncQuickChips();
 }
 
 el.form.addEventListener('submit', (e) => {
@@ -592,12 +680,13 @@ el.form.addEventListener('submit', (e) => {
   const t = { id: newId(), done: false, doneAt: '', mins: 0, ...data };
   tasks.unshift(t);
   freshId = t.id;
-  if (sel && t.due !== sel) sel = null;
+  query = ''; el.search.value = '';
   if (catFilter !== 'all' && catFilter !== t.cat) catFilter = 'all';
-  if (!inView(t)) tab = 'all';
+  if (!inView(t)) tab = t.due > today() ? 'upcoming' : 'all';
   jumpToMonthOf(t.due);
   el.input.value = '';
   el.repeat.value = 'none';
+  syncQuickChips();
   persistAndRender();
   scrollFolderIntoView();
   el.input.focus();
@@ -620,10 +709,33 @@ function startEdit(id) {
   el.addLabel.textContent = 'Save';
   el.composerTitle.textContent = 'Editing task';
   el.cancelEdit.hidden = false;
+  setDetails(true);
+  setView('tasks');
   syncQuickChips();
   el.form.scrollIntoView({ behavior: reduceMotion.matches ? 'auto' : 'smooth', block: 'center' });
   el.input.focus();
 }
+
+// ---------- undo ----------
+let toastTimer = null, undoState = null;
+const snapshot = () => JSON.stringify({ tasks, focus });
+function hideToast() { el.toast.hidden = true; undoState = null; }
+function showUndo(text, before) {
+  undoState = before;
+  el.toastText.textContent = text;
+  // a pop-up covers the page, so the message has to live inside it
+  (el.dlg.open ? el.dlg : document.body).appendChild(el.toast);
+  el.toast.hidden = false;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(hideToast, 7000);
+}
+el.toastUndo.addEventListener('click', () => {
+  if (!undoState) return;
+  ({ tasks, focus } = JSON.parse(undoState));
+  hideToast();
+  persistAndRender();
+  say('phew, brought back!', 'happy');
+});
 
 // ---------- list actions ----------
 function onListChange(e) {
@@ -664,6 +776,16 @@ function onListChange(e) {
 }
 
 function onListClick(e) {
+  if (e.target.closest('[data-act="today"]')) {
+    const td = today();
+    const before = snapshot();
+    const late = tasks.filter(t => !t.done && t.due && t.due < td);
+    late.forEach(t => { t.due = td; });
+    persistAndRender();
+    say('fresh start for those!', 'happy');
+    showUndo(late.length + (late.length === 1 ? ' task' : ' tasks') + ' moved to today', before);
+    return;
+  }
   const btn = e.target.closest('.act');
   if (!btn) return;
   const li = btn.closest('.task');
@@ -675,14 +797,16 @@ function onListClick(e) {
     el.focusTask.value = id;
     const t = tasks.find(x => x.id === id);
     say('ready to study "' + t.text.slice(0, 28) + '"? hit start!', 'idle', 3600);
-    $('.focus-sheet').scrollIntoView({ behavior: reduceMotion.matches ? 'auto' : 'smooth', block: 'center' });
+    goTo('focus');
     return;
   }
   if (act === 'del') {
+    const before = snapshot();
     tasks = tasks.filter(t => t.id !== id);
     if (editId === id) leaveEditMode();
     writeStore();
     say(pick(LINES.remove), 'idle');
+    showUndo('Task deleted', before);
     const finish = () => { renderAll(); };
     if (reduceMotion.matches) { finish(); return; }
     li.classList.add('leave');
@@ -691,31 +815,66 @@ function onListClick(e) {
 }
 [el.list, el.dlgList].forEach(l => { l.addEventListener('change', onListChange); l.addEventListener('click', onListClick); });
 
-el.clearDone.addEventListener('click', () => { tasks = tasks.filter(t => !t.done); persistAndRender(); say(pick(LINES.remove), 'idle'); });
+el.clearDone.addEventListener('click', () => { const before = snapshot(); tasks = tasks.filter(t => !t.done); persistAndRender(); say(pick(LINES.remove), 'idle'); showUndo('Done tasks cleared', before); });
 el.clearExamples.addEventListener('click', () => {
+  const before = snapshot();
   tasks = tasks.filter(t => !t.id.startsWith('ex-'));
   focus = {};
   persistAndRender();
   say('fresh start! the meadow is yours.', 'happy');
+  showUndo('Example tasks removed', before);
 });
 
 // ---------- tabs, filters, sort ----------
 el.tabs.addEventListener('click', (e) => {
   const b = e.target.closest('.tabbtn');
   if (!b) return;
-  tab = b.dataset.tab;
-  sel = null;
-  renderCalendar(); renderTabs(); renderList();
+  showTab(b.dataset.tab);
 });
+function showTab(name) {
+  tab = name;
+  query = ''; el.search.value = '';
+  expanded = false;
+  renderTabs(); renderList();
+}
+el.search.addEventListener('input', () => { query = el.search.value.trim().toLowerCase(); expanded = false; renderTabs(); renderList(); });
+el.showMore.addEventListener('click', () => { expanded = !expanded; renderList(); });
+// Phones and narrow windows show one section at a time; wide screens show everything.
+const VIEWS = { tasks: 'Mochi’s Meadow', calendar: 'Calendar', focus: 'Focus', progress: 'Progress' };
+const compact = window.matchMedia('(max-width: 899px)');
+const glide = (node) => node.scrollIntoView({ behavior: reduceMotion.matches ? 'auto' : 'smooth', block: 'start' });
+function setView(name) {
+  document.documentElement.dataset.view = name;
+  $('#viewTitle').textContent = compact.matches ? VIEWS[name] : VIEWS.tasks;
+  $$('button', el.dock).forEach(b => { if (b.dataset.view === name) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
+}
+function goTo(name, node) {
+  setView(name);
+  if (compact.matches && !node) window.scrollTo(0, 0);
+  else glide(node || $('#' + name));
+}
+compact.addEventListener('change', () => setView(document.documentElement.dataset.view));
+el.dock.addEventListener('click', (e) => {
+  const b = e.target.closest('button');
+  if (b) goTo(b.dataset.view);
+});
+$$('.stat').forEach(b => b.addEventListener('click', () => {
+  const go = b.dataset.go;
+  if (go === 'today' || go === 'done') { showTab(go); goTo('tasks', el.tabs); }
+  else goTo(go);
+}));
+function shiftYear(n) { viewY += n; renderFolders(); renderCalendar(); }
+$('#prevYear').addEventListener('click', () => shiftYear(-1));
+$('#nextYear').addEventListener('click', () => shiftYear(1));
 el.catFilter.addEventListener('click', (e) => {
   const b = e.target.closest('button');
   if (!b) return;
   catFilter = b.dataset.cat;
+  expanded = false;
   renderCatFilter(); renderList();
 });
 el.sort.value = sort;
 el.sort.addEventListener('change', () => { sort = el.sort.value; writeStore(); renderList(); });
-el.clearDay.addEventListener('click', () => { sel = null; renderCalendar(); renderTabs(); renderList(); });
 
 // ---------- calendar + folders ----------
 function shiftMonth(n) {
@@ -730,7 +889,7 @@ el.goToday.addEventListener('click', () => {
   viewY = n.getFullYear(); viewM = n.getMonth();
   picked = today();
   el.due.value = picked; syncQuickChips();
-  renderFolders(); renderCalendar(); renderTabs(); renderList(); scrollFolderIntoView();
+  renderFolders(); renderCalendar(); scrollFolderIntoView();
 });
 el.folders.addEventListener('click', (e) => {
   const b = e.target.closest('.folder');
@@ -751,68 +910,269 @@ el.days.addEventListener('click', (e) => {
   openDialog('day', k);
 });
 
-// ---------- focus timer ----------
-const CIRC = 2 * Math.PI * 52;
-const timer = { mode: 'focus', total: 25 * 60, left: 25 * 60, running: false, endAt: 0, id: null };
-el.ring.style.strokeDasharray = CIRC;
+// ---------- focus garden ----------
+// Longer sessions grow rarer flowers. Each one is drawn with its base at 0,0.
+const petals = (n, d, fill) => Array.from({ length: n }, (_, i) => '<path d="' + d + '" transform="translate(0 -20) rotate(' + (i * 360 / n) + ')" fill="' + fill + '"/>').join('');
+const KINDS = {
+  tulip: { name: 'tulip', from: 5, art: '<path d="M-20 -26A20 24 0 0 0 0 0V-36Z" fill="url(#f-pink)"/><path d="M20 -26A20 24 0 0 1 0 0V-36Z" fill="url(#f-hot)"/><path d="M-20 -44L0 -29L20 -44V-24A20 24 0 0 1 -20 -24Z" fill="url(#f-pink)" opacity=".9"/>' },
+  heart: { name: 'heart blossom', from: 25, art: petals(5, 'M0 0C-15 -8 -15 -23 -6 -24C-3 -24 -1 -22 0 -19C1 -22 3 -24 6 -24C15 -23 15 -8 0 0Z', 'url(#f-hot)') + '<circle cy="-20" r="6.5" fill="url(#f-gold)"/>' },
+  star:  { name: 'starflower', from: 45, art: petals(8, 'M0 0C-7 -9 -6 -20 0 -28C6 -20 7 -9 0 0Z', 'url(#f-blue)') + petals(8, 'M0 0C-4 -6 -4 -11 0 -16C4 -11 4 -6 0 0Z', '#fff') + '<circle cy="-20" r="6" fill="url(#f-gold)"/>' }
+};
+const kindFor = (mins) => mins >= KINDS.star.from ? 'star' : mins >= KINDS.heart.from ? 'heart' : 'tulip';
 
-function sessionSeconds() { return timer.mode === 'focus' ? Number(el.focusLen.value) * 60 : 5 * 60; }
+const timer = { mode: 'focus', total: 25 * 60, left: 25 * 60, running: false, endAt: 0, id: null };
+const fresh = () => !timer.running && timer.left === timer.total;
+
+
+const GROW_LINES = ['Roots first. One thing at a time.', 'Look, it is getting taller!', 'You two are doing great.', 'Almost there. Petals are coming.'];
+function focusText() {
+  const kind = KINDS[kindFor(timer.total / 60)].name;
+  if (timer.mode === 'break') return timer.running ? 'Stretch, sip some water, rest your eyes.' : 'It bloomed! Take a 5 minute break?';
+  if (timer.running) return GROW_LINES[Math.min(3, Math.floor((1 - timer.left / timer.total) * 4))];
+  return fresh() ? 'Grow a ' + kind + '. Tap it to swap.' : 'Paused. Your flower is waiting.';
+}
 function showTimer() {
   const m = Math.floor(timer.left / 60), s = timer.left % 60;
+  const part = timer.left / 3600; // the whole ring is one hour
+  const growing = timer.mode === 'focus' && !fresh();
   el.timeText.textContent = pad(m) + ':' + pad(s);
-  el.ring.style.strokeDashoffset = CIRC * (1 - timer.left / timer.total);
-  el.modeText.textContent = timer.mode === 'focus' ? 'focus' : 'break';
-  el.ringWrap.classList.toggle('break', timer.mode === 'break');
-  el.focusGo.textContent = timer.running ? 'Pause' : (timer.left < timer.total ? 'Resume' : 'Start');
+  el.ring.style.strokeDasharray = part + ' 2';
+  el.knob.style.transform = 'rotate(' + part * 360 + 'deg)';
+  el.knob.lastElementChild.style.transform = 'rotate(' + -part * 360 + 'deg)';
+  el.plant.style.setProperty('--g', growing ? (0.06 + 0.94 * (1 - timer.left / timer.total)).toFixed(4) : timer.mode === 'focus' ? (0.5 + 0.5 * part).toFixed(4) : 1);
+  // Mochi watches the heart go round
+  const turn = part * Math.PI * 2;
+  $('.eyes-open', el.dial).style.transform = 'translate(' + (Math.sin(turn) * 2.6).toFixed(2) + 'px, ' + (-Math.cos(turn) * 2.2).toFixed(2) + 'px)';
+  const kind = kindFor(timer.mode === 'focus' ? timer.total / 60 : Number(el.focusLen.value));
+  if (el.bloom.dataset.kind !== kind) { el.bloom.dataset.kind = kind; el.bloom.innerHTML = KINDS[kind].art; }
+  if (timer.running) {
+    const end = new Date(timer.endAt).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+    el.modeText.textContent = 'until ' + end;
+  } else el.modeText.textContent = timer.mode === 'break' ? 'break' : fresh() ? 'drag the heart' : 'paused';
+  if (!breath) el.focusLine.textContent = focusText();
+  el.focusSheet.dataset.state = timer.running ? 'on' : fresh() ? 'ready' : 'paused';
+  el.focusSheet.dataset.mode = timer.mode;
+  document.title = timer.running ? pad(m) + ':' + pad(s) + ' · Mochi\'s Meadow' : "Mochi's Meadow";
+  el.focusGo.textContent = timer.running ? 'Pause' : !fresh() ? 'Resume' : timer.mode === 'break' ? 'Start break' : 'Start';
+  el.focusReset.textContent = timer.mode === 'break' ? 'Skip' : zen ? 'End' : 'Reset';
+  $$('[data-len]').forEach(b => { const on = el.focusLen.value === b.dataset.len; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
 }
 function tickTimer() {
   const left = Math.max(0, Math.round((timer.endAt - Date.now()) / 1000));
   if (left !== timer.left) { timer.left = left; showTimer(); }
   if (left <= 0) finishTimer();
 }
+let wake = null;
+function keepAwake(on) { // stops a phone from sleeping mid-session, where the browser allows it
+  try {
+    if (on && navigator.wakeLock) navigator.wakeLock.request('screen').then(w => { if (timer.running) wake = w; else w.release(); }).catch(() => {});
+    else if (wake) { wake.release(); wake = null; }
+  } catch (e) { /* optional */ }
+}
 function startTimer() {
+  if (timer.mode === 'focus' && fresh()) setZen(true);
   timer.running = true;
   timer.endAt = Date.now() + timer.left * 1000;
   timer.id = setInterval(tickTimer, 250);
   clearTimeout(talkTimer);
+  keepAwake(true);
   showTimer(); restMood();
 }
-function pauseTimer() {
-  clearInterval(timer.id);
-  timer.running = false;
-  showTimer(); restMood();
+function stopTimer() { clearInterval(timer.id); timer.running = false; keepAwake(false); }
+function pauseTimer() { stopTimer(); showTimer(); restMood(); }
+function logMinutes(mins) {
+  focus[today()] = (focus[today()] || 0) + mins;
+  const t = tasks.find(x => x.id === el.focusTask.value);
+  if (t) t.mins = (t.mins || 0) + mins;
 }
+function toFocus() { timer.mode = 'focus'; timer.total = timer.left = Number(el.focusLen.value) * 60; }
 function finishTimer() {
-  clearInterval(timer.id);
-  timer.running = false;
+  stopTimer();
   if (timer.mode === 'focus') {
     const mins = Math.round(timer.total / 60);
-    focus[today()] = (focus[today()] || 0) + mins;
-    const t = tasks.find(x => x.id === el.focusTask.value);
-    if (t) t.mins = (t.mins || 0) + mins;
+    const td = today();
+    logMinutes(mins);
+    (garden[td] = garden[td] || []).push({ k: kindFor(mins), m: mins });
     writeStore();
-    burst(el.ringWrap, true);
+    timer.mode = 'break';
+    timer.total = timer.left = 5 * 60;
+    burst(el.dial, true);
     animate(el.mochi, 'boing');
     say(pick(LINES.focusDone) + ' (+' + mins + ' min)', 'cheer', 4200);
-    timer.mode = 'break';
-    renderList();
+    renderList(); renderGarden(true);
   } else {
-    timer.mode = 'focus';
+    toFocus();
     say('break over. ready when you are!', 'happy', 3200);
   }
-  timer.total = timer.left = sessionSeconds();
   showTimer(); renderStats();
 }
 el.focusGo.addEventListener('click', () => (timer.running ? pauseTimer() : startTimer()));
 el.focusReset.addEventListener('click', () => {
-  clearInterval(timer.id);
-  timer.running = false; timer.mode = 'focus';
-  timer.total = timer.left = sessionSeconds();
+  const spent = timer.mode === 'focus' ? Math.floor((timer.total - timer.left) / 60) : 0;
+  stopTimer();
+  toFocus();
+  setZen(false);
   showTimer(); restMood();
+  if (spent) { // stopping early still counts the minutes, it just does not plant a flower
+    logMinutes(spent); writeStore(); renderStats(); renderList();
+    say(spent + (spent === 1 ? ' minute' : ' minutes') + ' still count!', 'happy');
+  }
 });
-el.focusLen.addEventListener('change', () => {
-  if (!timer.running && timer.mode === 'focus') { timer.total = timer.left = sessionSeconds(); showTimer(); }
+
+// setting the length: drag the ring, use the arrow keys, or pick a preset
+function setLen(mins) {
+  if (!fresh() || timer.mode !== 'focus') return;
+  el.focusLen.value = mins;
+  toFocus(); showTimer();
+}
+el.focusLen.addEventListener('input', () => {
+  if (fresh() && timer.mode === 'focus') setLen(el.focusLen.value);
+  else el.focusLen.value = timer.mode === 'focus' ? timer.total / 60 : el.focusLen.value;
 });
+$$('[data-len]').forEach(b => b.addEventListener('click', () => setLen(b.dataset.len)));
+let dragging = false;
+function dragTo(e) {
+  const r = el.dial.getBoundingClientRect();
+  const deg = (Math.atan2(e.clientX - r.left - r.width / 2, -(e.clientY - r.top - r.height / 2)) * 180 / Math.PI + 360) % 360;
+  const was = Number(el.focusLen.value);
+  let mins = Math.round(deg / 30) * 5;
+  if (was >= 45 && mins <= 15) mins = 60; // do not jump across the top
+  else if (was <= 15 && mins >= 45) mins = 5;
+  mins = Math.min(60, Math.max(5, mins));
+  if (mins !== was) setLen(mins);
+}
+[$('#ringHit'), el.knob].forEach(n => n.addEventListener('pointerdown', (e) => {
+  if (!fresh() || timer.mode !== 'focus') return;
+  e.preventDefault();
+  dragging = true;
+  el.dial.classList.add('dragging');
+  dragTo(e);
+}));
+window.addEventListener('pointermove', (e) => { if (dragging) dragTo(e); });
+['pointerup', 'pointercancel'].forEach(n => window.addEventListener(n, () => { dragging = false; el.dial.classList.remove('dragging'); }));
+
+// tap the meadow (or Water) to water the plant
+function water() {
+  if (reduceMotion.matches) return;
+  const NS = 'http://www.w3.org/2000/svg';
+  for (let i = 0; i < 9; i++) {
+    const d = document.createElementNS(NS, 'path');
+    d.setAttribute('d', 'M0 -6C3 -2 4 0 4 2A4 4 0 0 1 -4 2C-4 0 -3 -2 0 -6Z');
+    d.setAttribute('fill', i % 2 ? '#ffffff' : '#7fc4ff');
+    const x = 190 + (Math.random() - 0.5) * 60;
+    $('#plot').appendChild(d);
+    d.animate([
+      { transform: 'translate(' + x + 'px, 128px) scale(.5)', opacity: 0 },
+      { opacity: 1, offset: 0.2 },
+      { transform: 'translate(' + x + 'px, 230px) scale(1)', opacity: 1, offset: 0.9 },
+      { transform: 'translate(' + x + 'px, 232px) scale(1.6, .3)', opacity: 0 }
+    ], { duration: 800, delay: i * 70, easing: 'cubic-bezier(.5,0,.9,.6)', fill: 'backwards' }).onfinish = () => d.remove();
+  }
+  animate(el.dial, 'watered');
+}
+// tap Mochi for a cuddle
+function cuddle() {
+  if (reduceMotion.matches) return;
+  animate($('.mini-in', el.dial), 'boing');
+  for (let i = 0; i < 3; i++) {
+    const h = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+    h.setAttribute('d', 'M0 30C-34 8 -42 -10 -34 -24C-26 -37 -8 -36 0 -20C8 -36 26 -37 34 -24C42 -10 34 8 0 30Z');
+    h.setAttribute('fill', 'url(#f-hot)');
+    h.style.pointerEvents = 'none';
+    const x = 98 + i * 24;
+    $('#plot').appendChild(h);
+    h.animate([
+      { transform: 'translate(' + x + 'px, 176px) scale(.08)', opacity: 0 },
+      { opacity: 1, offset: 0.3 },
+      { transform: 'translate(' + (x + (i - 1) * 10) + 'px, 132px) scale(.22)', opacity: 0 }
+    ], { duration: 1000, delay: i * 110, easing: 'cubic-bezier(0.23, 1, 0.32, 1)', fill: 'backwards' }).onfinish = () => h.remove();
+  }
+}
+// tap the flower to try the next kind, Mochi for hearts, anywhere else to water
+const NEXT_LEN = { tulip: 25, heart: 45, star: 15 };
+$('#plot').addEventListener('click', (e) => {
+  if (e.target.closest('.mini')) cuddle();
+  else if (e.target.closest('.plant') && fresh() && timer.mode === 'focus') setLen(NEXT_LEN[el.bloom.dataset.kind]);
+  else water();
+});
+$('#waterBtn').addEventListener('click', water);
+
+// breathing guide: in 4, hold 4, out 6
+let breath = null;
+const STEPS = [['Breathe in…', 4000], ['Hold…', 4000], ['Breathe out…', 6000]];
+function setBreath(on) {
+  clearTimeout(breath); breath = null;
+  $('#breatheBtn').setAttribute('aria-pressed', on);
+  el.focusSheet.classList.toggle('breathing', on);
+  if (!on) { el.focusLine.textContent = focusText(); return; }
+  let i = 0;
+  (function step() {
+    el.focusLine.textContent = STEPS[i][0];
+    breath = setTimeout(step, STEPS[i][1]);
+    i = (i + 1) % STEPS.length;
+  })();
+}
+$('#breatheBtn').addEventListener('click', () => setBreath(!breath));
+
+// soft background sound, made in the browser so there is nothing to download
+let audio = null, soundMode = 0;
+const SOUNDS = ['Sound off', 'Rain', 'Waves'];
+function setSound(n) {
+  soundMode = n;
+  $('#soundText').textContent = SOUNDS[n];
+  $('#soundBtn').setAttribute('aria-pressed', n > 0);
+  if (audio) { audio.close(); audio = null; }
+  if (!n) return;
+  try {
+    const ctx = audio = new (window.AudioContext || window.webkitAudioContext)();
+    const buf = ctx.createBuffer(1, ctx.sampleRate * 4, ctx.sampleRate), data = buf.getChannelData(0);
+    let low = 0;
+    for (let i = 0; i < data.length; i++) { const w = Math.random() * 2 - 1; low = (low + 0.02 * w) / 1.02; data[i] = n === 1 ? w * 0.35 + low * 2 : low * 3.5; }
+    const src = ctx.createBufferSource(); src.buffer = buf; src.loop = true;
+    const f = ctx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = n === 1 ? 2600 : 700;
+    const g = ctx.createGain(); g.gain.value = 0; g.gain.linearRampToValueAtTime(n === 1 ? 0.12 : 0.3, ctx.currentTime + 1.5);
+    src.connect(f).connect(g);
+    if (n === 2) { // slow swell
+      const swell = ctx.createGain(); swell.gain.value = 0.6;
+      const lfo = ctx.createOscillator(), depth = ctx.createGain(); lfo.frequency.value = 0.09; depth.gain.value = 0.4;
+      lfo.connect(depth).connect(swell.gain); lfo.start();
+      g.connect(swell).connect(ctx.destination);
+    } else g.connect(ctx.destination);
+    src.start();
+  } catch (e) { soundMode = 0; $('#soundText').textContent = 'No sound here'; $('#soundBtn').setAttribute('aria-pressed', 'false'); }
+}
+$('#soundBtn').addEventListener('click', () => setSound((soundMode + 1) % SOUNDS.length));
+
+// full-screen focus
+function setZen(on) {
+  if (zen === on) return;
+  zen = on;
+  el.focusSheet.classList.toggle('zen', on);
+  document.documentElement.classList.toggle('zen-open', on);
+  $$('.hero, .stats, .tasks-sheet, .cal-sheet, .folders-sheet, .trio, .ground, .dock').forEach(n => { n.inert = on; });
+  const t = tasks.find(x => x.id === el.focusTask.value);
+  $('#zenTask').textContent = t ? t.text : 'Free focus';
+  if (!on) { setBreath(false); if (soundMode) setSound(0); }
+  showTimer();
+  if (on) el.focusGo.focus({ preventScroll: true, focusVisible: false });
+}
+$('#zenOpen').addEventListener('click', () => setZen(true));
+$('#zenClose').addEventListener('click', () => setZen(false));
+el.dial.addEventListener('dblclick', () => { if (!fresh()) setZen(true); });
+document.addEventListener('keydown', (e) => {
+  if (!zen) return;
+  if (e.key === 'Escape') setZen(false);
+  else if (e.key === ' ' && !e.target.closest('button')) { e.preventDefault(); el.focusGo.click(); }
+});
+
+function renderGarden(justPlanted) {
+  const list = garden[today()] || [];
+  $('#gardenText').textContent = list.length
+    ? 'Today’s garden: ' + list.length + (list.length === 1 ? ' flower' : ' flowers')
+    : 'Finish a session to plant today’s first flower.';
+  $('#beds').innerHTML = list.slice(-12).map((f, i, a) =>
+    '<svg viewBox="-30 -78 60 82" class="' + (justPlanted && i === a.length - 1 ? 'new' : '') + '" role="img" aria-label="' + KINDS[f.k].name + ', ' + f.m + ' minutes"><path d="M0 2V-32" stroke="#5bb98c" stroke-width="4.5" stroke-linecap="round"/><path d="M0 0C-16 -2 -20 -11 -20 -19C-8 -18 -1 -11 0 0Z" fill="url(#f-leaf)"/><g transform="translate(0 -28)">' + KINDS[f.k].art + '</g></svg>').join('');
+}
 
 // ---------- sky (follows Philippine time) ----------
 const SKY = {
@@ -856,7 +1216,7 @@ let lastDay = today();
 setInterval(() => {
   applySky();
   const td = today();
-  if (td !== lastDay) { lastDay = td; renderAll(); restMood(); }
+  if (td !== lastDay) { if (!editId && el.due.value === lastDay) { el.due.value = td; syncQuickChips(); } lastDay = td; renderAll(); restMood(); }
 }, 30000);
 
 // ---------- saving: backup + safety nets ----------
@@ -866,13 +1226,13 @@ window.addEventListener('storage', (e) => {
   if (e.key !== STORE_KEY || !e.newValue) return;
   try {
     const d = JSON.parse(e.newValue);
-    if (Array.isArray(d.tasks)) { tasks = d.tasks; focus = d.focus || {}; renderAll(); restMood(); }
+    if (Array.isArray(d.tasks)) { tasks = d.tasks; focus = d.focus || {}; garden = d.garden || {}; renderAll(); restMood(); }
   } catch (err) { /* ignore */ }
 });
 try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch (e) { /* optional */ }
 
 el.exportBtn.addEventListener('click', () => {
-  const blob = new Blob([JSON.stringify({ app: 'mochi-meadow', v: 2, tasks, focus }, null, 2)], { type: 'application/json' });
+  const blob = new Blob([JSON.stringify({ app: 'mochi-meadow', v: 2, tasks, focus, garden }, null, 2)], { type: 'application/json' });
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob);
   a.download = 'mochi-meadow-backup-' + today() + '.json';
@@ -897,12 +1257,24 @@ el.importFile.addEventListener('change', () => {
         repeat: ['daily', 'weekly'].includes(t.repeat) ? t.repeat : 'none', mins: Number(t.mins) || 0
       }));
       tasks = clean; focus = d.focus && typeof d.focus === 'object' ? d.focus : {};
+      garden = {};
+      Object.entries(d.garden || {}).forEach(([k, v]) => {
+        if (Array.isArray(v)) garden[k] = v.filter(x => x && KINDS[x.k]).map(x => ({ k: x.k, m: Number(x.m) || 0 }));
+      });
       persistAndRender();
       say('imported ' + clean.length + ' tasks!', 'happy');
     } catch (err) { say("hmm, that file didn't look right.", 'idle'); }
     el.importFile.value = '';
   };
   r.readAsText(f);
+});
+
+// keyboard: N for a new task, / to search
+document.addEventListener('keydown', (e) => {
+  if (e.ctrlKey || e.metaKey || e.altKey || el.dlg.open || zen || e.target.closest('input, select, textarea')) return;
+  const box = e.key === 'n' || e.key === 'N' ? el.input : e.key === '/' ? el.search : null;
+  if (!box) return;
+  e.preventDefault(); setView('tasks'); box.focus();
 });
 
 // ---------- go ----------
