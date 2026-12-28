@@ -13,7 +13,6 @@ A cozy, illustrated task planner built with plain HTML, CSS and JavaScript (no b
 - Undo for deleting and sweeping tasks
 - The page is a slice of the meadow: sky and grass on top, then soil that gets browner and darker as you scroll
 - Tap a task to edit or delete it
-- Mochi as the mouse cursor
 - Streaks, a weekly chart, a "Coming up" list and a category balance view
 - A sky that follows Philippine time (dawn, day, dusk, night); tap the chip at the top right to preview the others
 - Mochi, a small mascot that reacts to what you do
