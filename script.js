@@ -1433,6 +1433,7 @@ function applySky() {
   const real = phaseFor(h, m);
   const phase = skyMode === 'auto' ? real : skyMode;
   document.documentElement.dataset.time = phase;
+  $('meta[name="theme-color"]').content = { dawn: '#6f7cc4', day: '#8fd0f5', dusk: '#4d5aa8', night: '#131a44' }[phase]; // colors the bar of the installed app
   el.skyIcon.setAttribute('href', '#' + SKY[phase].icon);
   el.skyText.textContent = skyMode === 'auto'
     ? SKY[phase].name + ' · ' + clockLabel(h, m) + ' PH'
@@ -1591,6 +1592,35 @@ $('#guideBtn').addEventListener('click', openGuide);
 window.addEventListener('resize', () => { if (guide.open) placeStep(true); });
 function firstVisit() {
   try { return !localStorage.getItem(GUIDE_KEY); } catch (e) { return true; }
+}
+
+// ---------- install as an app ----------
+const installBtn = $('#installBtn');
+const installed = window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+const isApple = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+let installAsk = null;
+window.addEventListener('beforeinstallprompt', (e) => { // Chrome, Edge and Android
+  e.preventDefault();
+  installAsk = e;
+  installBtn.hidden = false;
+});
+window.addEventListener('appinstalled', () => { installBtn.hidden = true; say('yay, i live on your device now!', 'love', 4000); puff('heart', 3); });
+if (isApple && !installed && window.top === window) installBtn.hidden = false; // iPhones have no install pop-up, so explain it
+installBtn.addEventListener('click', async () => {
+  if (installAsk) {
+    installAsk.prompt();
+    await installAsk.userChoice;
+    installAsk = null; // each one works once; the browser sends another if it was dismissed
+    installBtn.hidden = true;
+    return;
+  }
+  const help = $('#installHelp');
+  help.hidden = false;
+  help.textContent = 'Tap Share, then Add to Home Screen. The app starts with its own empty list, so export a backup first and import it there.';
+});
+// a saved copy for offline use
+if ('serviceWorker' in navigator && window.isSecureContext && window.top === window) {
+  navigator.serviceWorker.register('sw.js').catch(() => { /* it still works online */ });
 }
 
 // ---------- opening ----------

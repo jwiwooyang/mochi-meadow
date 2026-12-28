@@ -1,0 +1,17 @@
+{
+  "name": "Mochi's Meadow",
+  "short_name": "Mochi",
+  "description": "A cozy, illustrated task planner with a calendar and a focus garden.",
+  "id": "./",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#8fd0f5",
+  "theme_color": "#8fd0f5",
+  "categories": ["productivity", "lifestyle"],
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

@@ -3,6 +3,13 @@
    Page order is a cross-section: sky, grass, then soil that darkens the deeper you scroll. */
 
 /* ---------- 1. tokens ---------- */
+@font-face { font-family: "Baloo 2"; font-weight: 600; font-display: swap; src: url("fonts/baloo-2-600.woff2") format("woff2"); }
+@font-face { font-family: "Baloo 2"; font-weight: 700; font-display: swap; src: url("fonts/baloo-2-700.woff2") format("woff2"); }
+@font-face { font-family: "Baloo 2"; font-weight: 800; font-display: swap; src: url("fonts/baloo-2-800.woff2") format("woff2"); }
+@font-face { font-family: "Quicksand"; font-weight: 500; font-display: swap; src: url("fonts/quicksand-500.woff2") format("woff2"); }
+@font-face { font-family: "Quicksand"; font-weight: 600; font-display: swap; src: url("fonts/quicksand-600.woff2") format("woff2"); }
+@font-face { font-family: "Quicksand"; font-weight: 700; font-display: swap; src: url("fonts/quicksand-700.woff2") format("woff2"); }
+
 :root {
   --f-display: "Baloo 2", "Trebuchet MS", system-ui, sans-serif;
   --f-body: "Quicksand", system-ui, sans-serif;
@@ -163,7 +170,7 @@ h1 { width: fit-content; margin-inline: auto; padding: 0 0.06em 0.08em; font-wei
 .burrow { width: 240px; margin-bottom: 14px; }
 .zz { animation: snore 3.6s ease-in-out infinite; } .z2 { animation-delay: 0.5s; }
 @keyframes snore { 0% { opacity: 0; transform: translateY(6px); } 50% { opacity: 0.9; } 100% { opacity: 0; transform: translateY(-6px); } }
-.ground-btns { display: flex; gap: 18px; } .ground .link-btn { color: var(--on-soil); }
+.ground-btns { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 18px; } .install-help { max-width: 34ch; } .ground .link-btn { color: var(--on-soil); }
 
 /* ---------- 5. cards and controls ---------- */
 .sheet { background: var(--card); border-radius: 28px; padding: var(--pad); box-shadow: var(--shadow); }

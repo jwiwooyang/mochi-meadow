@@ -3,6 +3,7 @@
 A cozy, illustrated task planner built with plain HTML, CSS and JavaScript (no build step, no dependencies). All the artwork is SVG and CSS in soft gradients.
 
 ## Features
+- Installs like an app and works offline
 - A short opening: a seed drops, a leaf sprouts and Mochi pops out (tap or press a key to skip; it plays once per visit)
 - A guide that points at each part of the page. It opens on your first visit, and "How to use" at the top opens it again
 - Add, edit, complete and delete tasks with categories, priority, due dates and repeats (daily or weekly)
@@ -28,7 +29,13 @@ A cozy, illustrated task planner built with plain HTML, CSS and JavaScript (no b
 6. **Backup:** tasks are saved in your browser only, so export a backup before you change devices.
 
 ## Run it
-Open `index.html` in a browser. Fonts (Baloo 2 and Quicksand) load from Google Fonts, so they need internet.
+Open `index.html` in a browser. Installing and offline use need a web address (GitHub Pages, or `python -m http.server` on your computer).
+
+## Install it as an app
+- **Android or computer (Chrome, Edge):** press "Install app" at the bottom of the page.
+- **iPhone or iPad (Safari):** tap Share, then Add to Home Screen. The app starts with its own empty list, so export a backup first and import it there.
+
+After the first visit it also opens with no internet. New versions arrive when it is opened online.
 
 ## Publish with GitHub Pages
 Settings → Pages → Deploy from a branch → `main` / root.
@@ -36,5 +43,8 @@ Settings → Pages → Deploy from a branch → `main` / root.
 ## Files
 - `index.html` structure and SVG artwork
 - `style.css` design tokens, the four sky palettes, layout
+- `manifest.json`, `icons/` app name, colors and icons
+- `sw.js` keeps a copy for offline use
+- `fonts/` Baloo 2 and Quicksand (SIL Open Font License)
 - `favicon.svg` tab icon
 - `script.js` app logic, saving, sky and timer
