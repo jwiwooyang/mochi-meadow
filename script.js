@@ -478,7 +478,7 @@ function renderCatFilter() {
 
 function renderFocusSelect() {
   const prev = el.focusTask.value;
-  const open = tasks.filter(isOpen);
+  const open = tasks.filter(t => !t.done || (t.id === prev && !fresh())); // a finished task stays linked until its session ends
   el.focusTask.replaceChildren(...[{ id: '', text: 'Free focus' }].concat(open).map(t => {
     const o = document.createElement('option');
     o.value = t.id;
@@ -996,13 +996,19 @@ function saveTimer() {
     localStorage.setItem(TIMER_KEY, JSON.stringify({ mode: timer.mode, total: timer.total, left: timer.left, running: timer.running, endAt: timer.endAt, len: Number(el.focusLen.value), task: el.focusTask.value }));
   } catch (e) { /* the timer still works, it just will not survive a refresh */ }
 }
+// put a task back in the list even if it was ticked during the session
+function linkTask(id) {
+  const t = tasks.find(x => x.id === id);
+  if (t && t.done) el.focusTask.add(new Option(CATS[t.cat].n + ' · ' + t.text, t.id));
+}
 function readTimer() { try { return JSON.parse(localStorage.getItem(TIMER_KEY)); } catch (e) { return null; } }
 function restoreTimer() {
   const s = readTimer();
   if (!s || !(s.total > 0) || !(s.left >= 0) || !(s.len >= 5 && s.len <= 60)) return;
   stopTimer();
   el.focusLen.value = s.len;
-  el.focusTask.value = tasks.some(t => t.id === s.task && !t.done) ? s.task : '';
+  linkTask(s.task);
+  el.focusTask.value = tasks.some(t => t.id === s.task) ? s.task : '';
   Object.assign(timer, { mode: s.mode === 'break' ? 'break' : 'focus', total: s.total, left: s.left, endAt: s.endAt });
   if (s.running && s.endAt > Date.now()) { timer.left = Math.round((s.endAt - Date.now()) / 1000); runTimer(); }
   else if (s.running) { finishTimer(true); return; } // it ended while the page was closed
