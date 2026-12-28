@@ -221,6 +221,7 @@
             <fieldset class="field">
               <legend>Category</legend>
               <div class="cats" id="catPicker"></div>
+              <button type="button" class="link-btn" id="editCats">Edit categories</button>
             </fieldset>
 
             <div class="row split">
@@ -433,6 +434,17 @@
         <input type="text" id="dlgInput" placeholder="Add something to this day" maxlength="80">
         <button type="submit" class="btn-main">Add</button>
       </form>
+    </div>
+  </dialog>
+
+  <dialog class="dlg" id="catDialog" aria-labelledby="catTitle">
+    <div class="dlg-card">
+      <header class="dlg-head">
+        <div><h2 id="catTitle">Your categories</h2><p class="dlg-sum">Tap a dot to change its color.</p></div>
+        <button type="button" class="icon-btn cat-close" aria-label="Close"><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg></button>
+      </header>
+      <ul class="cat-rows" id="catRows"></ul>
+      <div class="cat-foot"><button type="button" class="btn-soft" id="catAdd">Add category</button><button type="button" class="btn-main cat-close push">Done</button></div>
     </div>
   </dialog>
 

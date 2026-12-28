@@ -19,14 +19,27 @@ const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 const FULLDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
-const CATS = {
-  life:  { n: 'Life' },
-  study: { n: 'Study' },
-  work:  { n: 'Work' },
-  care:  { n: 'Self-care' },
-  move:  { n: 'Move' },
-  money: { n: 'Money' }
-};
+const DEFAULT_CATS = [
+  { id: 'life', n: 'Life', c: '#f2708d' }, { id: 'study', n: 'Study', c: '#4f9be0' }, { id: 'work', n: 'Work', c: '#9274e0' },
+  { id: 'care', n: 'Self-care', c: '#f0944a' }, { id: 'move', n: 'Move', c: '#3fae7e' }, { id: 'money', n: 'Money', c: '#dba51f' }
+];
+const CAT_COLORS = ['#f2708d', '#4f9be0', '#9274e0', '#f0944a', '#3fae7e', '#dba51f', '#d65db1', '#2fa7b8', '#8a9a3b', '#b0744a', '#6a7bd8', '#8d8794'];
+const MAX_CATS = 12;
+let cats = [], CATS = {}; // the list in order, and the same ones by id
+const catStyle = document.head.appendChild(document.createElement('style'));
+function setCats(list) {
+  cats = list;
+  CATS = Object.fromEntries(list.map(c => [c.id, c]));
+  catStyle.textContent = list.map(c => '[data-cat="' + c.id + '"] { --cat: ' + c.c + '; }').join('\n');
+}
+function cleanCats(v) { // saved files and backups can hold anything, so only keep what is safe
+  const seen = new Set();
+  const ok = (Array.isArray(v) ? v : []).filter(c => c && /^[\w-]{1,30}$/.test(c.id) && typeof c.n === 'string' && c.n.trim() && /^#[0-9a-f]{6}$/i.test(c.c) && !seen.has(c.id) && seen.add(c.id))
+    .slice(0, MAX_CATS).map(c => ({ id: c.id, n: c.n.trim().slice(0, 18), c: c.c }));
+  return ok.length ? ok : DEFAULT_CATS.map(c => ({ ...c }));
+}
+const firstCat = () => cats[0].id;
+const esc = (x) => String(x).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const PRI = { 1: 'chill', 2: 'soon', 3: 'urgent' };
 const FOLDER_COLORS = ['#ffc9d6', '#bfeed3', '#ffd9b8', '#ffeaa3', '#ddd0ff', '#c4e3fa'];
 const BAR_COLORS = ['#ff9fb4', '#ffd95e', '#8fdcb4', '#a8d8f8', '#c9b8ff', '#ffbf94', '#ff8fa3'];
@@ -73,7 +86,7 @@ function noteSaved(ok) {
 }
 function writeStore() {
   try {
-    localStorage.setItem(STORE_KEY, JSON.stringify({ v: 2, tasks, focus, sort, garden }));
+    localStorage.setItem(STORE_KEY, JSON.stringify({ v: 2, ...allState(), sort }));
     storageOk = true;
   } catch (e) { storageOk = false; }
   noteSaved(storageOk);
@@ -104,6 +117,19 @@ let tasks = saved && Array.isArray(saved.tasks) ? saved.tasks : seed();
 let focus = saved && saved.focus ? saved.focus : { [addDays(today(), -1)]: 25 };
 let garden = saved && saved.garden && typeof saved.garden === 'object' ? saved.garden : {}; // finished sessions, by day
 let sort = saved && saved.sort ? saved.sort : 'date';
+setCats(cleanCats(saved && saved.cats));
+
+// everything that is saved, undone, exported and shared between tabs
+function allState() { return { tasks, focus, garden, cats }; }
+function takeState(d) {
+  tasks = d.tasks;
+  focus = d.focus || {};
+  garden = d.garden || {};
+  setCats(cleanCats(d.cats));
+  adoptStrays();
+}
+function adoptStrays() { tasks.forEach(t => { if (!CATS[t.cat]) t.cat = firstCat(); }); }
+adoptStrays();
 
 // ---------- view state ----------
 let tab = 'today';
@@ -537,11 +563,10 @@ function buildTask(t) {
     if (title) sp.title = title;
     meta.appendChild(sp);
   };
-  const esc = (x) => String(x).replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
   // only say what the group heading and the colored checkbox do not
   if (info && info.cls !== 'today') addTag(esc(info.label), info.cls);
   if (t.pri === 3) addTag('urgent', 'p3');
-  addTag(CATS[t.cat].n, '');
+  addTag(esc(CATS[t.cat].n), '');
   if (t.repeat !== 'none') addTag(t.repeat, '');
   if (t.mins) addTag(t.mins + ' min focused', '');
   $('[data-act="focus"]', li)?.setAttribute('aria-label', 'Focus on "' + t.text + '"');
@@ -620,7 +645,8 @@ function renderTabs() {
 }
 
 function renderCatFilter() {
-  el.catFilter.innerHTML = '<option value="all">All categories</option>' + Object.keys(CATS).map(k => '<option value="' + k + '">' + CATS[k].n + '</option>').join('');
+  el.catFilter.innerHTML = '<option value="all">All categories</option>' + cats.map(c => '<option value="' + c.id + '">' + esc(c.n) + '</option>').join('');
+  if (!CATS[catFilter]) catFilter = 'all';
   el.catFilter.value = catFilter;
 }
 
@@ -659,13 +685,13 @@ function renderPanels() {
   el.progText.textContent = done + ' of ' + tasks.length + ' done';
   el.progPct.textContent = pct + '%';
   el.progBar.style.width = pct + '%';
-  const counts = Object.keys(CATS).map(k => [k, open.filter(t => t.cat === k).length]);
+  const counts = cats.map(c => c.id).map(k => [k, open.filter(t => t.cat === k).length]);
   const max = Math.max(1, ...counts.map(c => c[1]));
   el.mix.replaceChildren(...counts.map(([k, n]) => {
     const row = document.createElement('div');
     row.className = 'mix-row';
     row.dataset.cat = k;
-    row.innerHTML = dotHTML(k) + '<div class="mix-mid"><span>' + CATS[k].n + '</span><div class="mix-bar"><i></i></div></div><b>' + n + '</b>';
+    row.innerHTML = dotHTML(k) + '<div class="mix-mid"><span>' + esc(CATS[k].n) + '</span><div class="mix-bar"><i></i></div></div><b>' + n + '</b>';
     $('.mix-bar i', row).style.setProperty('--w', Math.round(n / max * 100) + '%');
     return row;
   }));
@@ -717,7 +743,7 @@ el.dlgForm.addEventListener('submit', (e) => {
   e.preventDefault();
   const text = el.dlgInput.value.trim();
   if (!text || !dlgState || dlgState.type !== 'day') { el.dlgInput.focus(); return; }
-  const t = { id: newId(), text, cat: 'life', pri: 2, due: dlgState.key, done: false, doneAt: '', repeat: 'none', mins: 0 };
+  const t = { id: newId(), text, cat: firstCat(), pri: 2, due: dlgState.key, done: false, doneAt: '', repeat: 'none', mins: 0 };
   tasks.unshift(t);
   freshId = t.id;
   el.dlgInput.value = '';
@@ -744,10 +770,59 @@ function renderSides() {
 function persistAndRender() { writeStore(); renderAll(); }
 
 // ---------- composer ----------
-el.catPicker.innerHTML = Object.keys(CATS).map((k, i) =>
-  '<label title="' + CATS[k].n + '" data-cat="' + k + '"><input type="radio" name="cat" value="' + k + '"' + (i === 0 ? ' checked' : '') + '><span>' + dotHTML(k) + CATS[k].n + '</span></label>').join('');
-$$('#catPicker label').forEach(l => l.querySelector('input').setAttribute('aria-label', l.title));
-const radio = (name) => (el.form.elements[name] || {}).value;
+const radio = (name) => (el.form.querySelector('input[name="' + name + '"]:checked') || {}).value;
+function renderCatPicker() {
+  const now = CATS[radio('cat')] ? radio('cat') : firstCat();
+  el.catPicker.innerHTML = cats.map(c =>
+    '<label data-cat="' + c.id + '"><input type="radio" name="cat" value="' + c.id + '"' + (c.id === now ? ' checked' : '') + '><span>' + dotHTML(c.id) + esc(c.n) + '</span></label>').join('');
+}
+renderCatPicker();
+function pickCat(id) { const r = $('input[value="' + (CATS[id] ? id : firstCat()) + '"]', el.catPicker); if (r) r.checked = true; }
+
+// ----- edit categories -----
+const catDlg = $('#catDialog'), catRows = $('#catRows');
+function renderCatRows() {
+  catRows.innerHTML = cats.map(c => '<li data-cat="' + c.id + '"><button type="button" class="cat-color" aria-label="Change color of ' + esc(c.n) + '"><i class="dot"></i></button>'
+    + '<input type="text" maxlength="18" aria-label="Category name" value="' + esc(c.n) + '">'
+    + '<button type="button" class="icon-btn cat-del" aria-label="Delete ' + esc(c.n) + '"' + (cats.length < 2 ? ' disabled' : '') + '>' + ic('i-trash') + '</button></li>').join('');
+  $('#catAdd').hidden = cats.length >= MAX_CATS;
+}
+function catsChanged() { setCats(cats); persistAndRender(); renderCatPicker(); syncQuickChips(); }
+$('#editCats').addEventListener('click', () => { renderCatRows(); catDlg.showModal(); });
+catRows.addEventListener('click', (e) => {
+  const li = e.target.closest('li');
+  const c = li && CATS[li.dataset.cat];
+  if (!c) return;
+  if (e.target.closest('.cat-color')) {
+    const i = CAT_COLORS.indexOf(c.c), next = CAT_COLORS.map((_, n) => CAT_COLORS[(i + 1 + n) % CAT_COLORS.length]);
+    c.c = next.find(x => !cats.some(o => o.c === x)) || next[0]; // skip colors that are taken
+    catsChanged();
+  } else if (e.target.closest('.cat-del') && cats.length > 1) {
+    const before = snapshot();
+    const n = tasks.filter(t => t.cat === c.id).length;
+    setCats(cats.filter(x => x !== c));
+    adoptStrays();
+    catsChanged(); renderCatRows();
+    showUndo(c.n + ' deleted' + (n ? '. ' + n + (n === 1 ? ' task' : ' tasks') + ' moved to ' + cats[0].n : ''), before);
+  }
+});
+catRows.addEventListener('change', (e) => {
+  const c = CATS[e.target.closest('li').dataset.cat], name = e.target.value.trim();
+  if (!name) { e.target.value = c.n; return; }
+  c.n = name;
+  catsChanged();
+});
+catRows.addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target.matches('input')) e.target.blur(); });
+$('#catAdd').addEventListener('click', () => {
+  const free = CAT_COLORS.find(x => !cats.some(c => c.c === x)) || CAT_COLORS[0];
+  cats.push({ id: 'c' + newId(), n: 'New category', c: free });
+  catsChanged(); renderCatRows();
+  const box = $('li:last-child input', catRows);
+  box.focus(); box.select();
+});
+$$('.cat-close').forEach(b => b.addEventListener('click', () => catDlg.close()));
+catDlg.addEventListener('click', (e) => { if (e.target === catDlg) catDlg.close(); });
+catDlg.addEventListener('close', () => document.body.appendChild(el.toast));
 
 function syncQuickChips() {
   $$('[data-quick]').forEach(b => {
@@ -757,10 +832,10 @@ function syncQuickChips() {
     b.setAttribute('aria-pressed', el.due.value === want);
   });
   // the closed form still shows what a new task will get
-  const cat = radio('cat') || 'life';
+  const cat = radio('cat') || firstCat();
   const quick = $('.chip-btn.on[data-quick]');
   const d = el.due.value && !quick ? parse(el.due.value) : null;
-  el.moreSum.innerHTML = dotHTML(cat) + CATS[cat].n + ', ' + PRI[radio('pri') || 2]
+  el.moreSum.innerHTML = dotHTML(cat) + '<span class="cut">' + esc(CATS[cat].n) + '</span>, ' + PRI[radio('pri') || 2]
     + (d ? ', ' + MONTHS[d.getMonth()].slice(0, 3) + ' ' + d.getDate() : '')
     + (el.repeat.value !== 'none' ? ', ' + el.repeat.value : '');
 }
@@ -791,7 +866,7 @@ function leaveEditMode() {
   $('#deleteTask').hidden = true;
   el.input.value = '';
   el.repeat.value = 'none';
-  el.form.elements.cat.value = 'life';
+  pickCat(firstCat());
   el.form.elements.pri.value = '2';
   el.due.value = today();
   setDetails(false);
@@ -802,7 +877,7 @@ el.form.addEventListener('submit', (e) => {
   e.preventDefault();
   const text = el.input.value.trim();
   if (!text) { animate(el.form, 'shake'); el.input.focus(); return; }
-  const data = { text, cat: radio('cat') || 'life', pri: Number(radio('pri')) || 2, due: el.due.value || '', repeat: el.repeat.value };
+  const data = { text, cat: radio('cat') || firstCat(), pri: Number(radio('pri')) || 2, due: el.due.value || '', repeat: el.repeat.value };
 
   if (editId) {
     const t = tasks.find(x => x.id === editId);
@@ -842,7 +917,7 @@ function startEdit(id) {
   el.input.value = t.text;
   el.due.value = t.due;
   el.repeat.value = t.repeat;
-  const c = el.form.querySelector('input[name="cat"][value="' + t.cat + '"]'); if (c) c.checked = true;
+  pickCat(t.cat);
   const p = el.form.querySelector('input[name="pri"][value="' + t.pri + '"]'); if (p) p.checked = true;
   el.addLabel.textContent = 'Save';
   el.composerTitle.textContent = 'Editing task';
@@ -857,20 +932,21 @@ function startEdit(id) {
 
 // ---------- undo ----------
 let toastTimer = null, undoState = null;
-const snapshot = () => JSON.stringify({ tasks, focus, garden });
+const snapshot = () => JSON.stringify(allState());
 function hideToast() { el.toast.hidden = true; undoState = null; }
 function showUndo(text, before) {
   undoState = before;
   el.toastText.textContent = text;
   // a pop-up covers the page, so the message has to live inside it
-  (el.dlg.open ? el.dlg : document.body).appendChild(el.toast);
+  ($('dialog[open]') || document.body).appendChild(el.toast);
   el.toast.hidden = false;
   clearTimeout(toastTimer);
   toastTimer = setTimeout(hideToast, 7000);
 }
 el.toastUndo.addEventListener('click', () => {
   if (!undoState) return;
-  ({ tasks, focus, garden } = JSON.parse(undoState));
+  takeState(JSON.parse(undoState));
+  renderCatPicker(); renderCatRows();
   hideToast();
   persistAndRender();
   say('phew, brought back!', 'happy');
@@ -1463,13 +1539,13 @@ window.addEventListener('storage', (e) => {
   if (e.key !== STORE_KEY || !e.newValue) return;
   try {
     const d = JSON.parse(e.newValue);
-    if (Array.isArray(d.tasks)) { tasks = d.tasks; focus = d.focus || {}; garden = d.garden || {}; renderAll(); restMood(); }
+    if (Array.isArray(d.tasks)) { takeState(d); renderCatPicker(); renderAll(); restMood(); }
   } catch (err) { /* ignore */ }
 });
 try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch (e) { /* optional */ }
 
 el.exportBtn.addEventListener('click', () => {
-  const blob = new Blob([JSON.stringify({ app: 'mochi-meadow', v: 2, tasks, focus, garden }, null, 2)], { type: 'application/json' });
+  const blob = new Blob([JSON.stringify({ app: 'mochi-meadow', v: 2, ...allState() }, null, 2)], { type: 'application/json' });
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob);
   a.download = 'mochi-meadow-backup-' + today() + '.json';
@@ -1486,14 +1562,16 @@ el.importFile.addEventListener('change', () => {
     try {
       const d = JSON.parse(r.result);
       if (!d || !Array.isArray(d.tasks)) throw new Error('bad file');
+      const fileCats = cleanCats(d.cats), known = new Set(fileCats.map(c => c.id));
       const clean = d.tasks.filter(t => t && typeof t.text === 'string' && t.text.trim()).map(t => ({
-        id: String(t.id || newId()), text: t.text.slice(0, 80), cat: CATS[t.cat] ? t.cat : 'life',
+        id: String(t.id || newId()), text: t.text.slice(0, 80), cat: known.has(t.cat) ? t.cat : fileCats[0].id,
         pri: [1, 2, 3].includes(Number(t.pri)) ? Number(t.pri) : 2,
         due: /^\d{4}-\d{2}-\d{2}$/.test(t.due || '') ? t.due : '', done: !!t.done,
         doneAt: /^\d{4}-\d{2}-\d{2}$/.test(t.doneAt || '') ? t.doneAt : '',
         repeat: ['daily', 'weekly'].includes(t.repeat) ? t.repeat : 'none', mins: Number(t.mins) || 0
       }));
       const before = snapshot();
+      setCats(fileCats); renderCatPicker(); syncQuickChips();
       tasks = clean; focus = d.focus && typeof d.focus === 'object' ? d.focus : {};
       garden = {};
       Object.entries(d.garden || {}).forEach(([k, v]) => {
@@ -1519,7 +1597,7 @@ $('#deleteTask').addEventListener('click', () => {
 
 // keyboard: N for a new task, / to search
 document.addEventListener('keydown', (e) => {
-  if (e.ctrlKey || e.metaKey || e.altKey || el.dlg.open || guide.open || zen || e.target.closest('input, select, textarea')) return;
+  if (e.ctrlKey || e.metaKey || e.altKey || $('dialog[open]') || zen || e.target.closest('input, select, textarea')) return;
   const box = e.key === 'n' || e.key === 'N' ? el.input : e.key === '/' ? el.search : null;
   if (!box) return;
   e.preventDefault(); setView('tasks'); box.focus();

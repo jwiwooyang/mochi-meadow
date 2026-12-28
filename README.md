@@ -15,6 +15,7 @@ A cozy, illustrated task planner built with plain HTML, CSS and JavaScript (no b
 - Focus: drag a seed deeper into the soil to set 5 to 60 minutes, then watch it grow up to the grass and bloom when time is up (full-screen timer with watering, a breathing guide, rain or wave sounds, and an optional desktop alert). A chime plays when it ends. Finished flowers stay in the day's garden
 - Undo for deleting and sweeping tasks
 - The page is a slice of the meadow: sky and grass on top, then soil that gets browner and darker as you scroll
+- Your own categories: rename, recolor, add or delete them (up to 12)
 - Tap a task to edit or delete it
 - Streaks, a weekly chart, a "Coming up" list and a category balance view
 - A sky that follows Philippine time (dawn, day, dusk, night); tap the chip at the top right to preview the others
