@@ -7,7 +7,7 @@ A cozy, illustrated task planner built with plain HTML, CSS and JavaScript (no b
 - A guide that points at each part of the page. It opens on your first visit, and "How to use" at the top opens it again
 - Add, edit, complete and delete tasks with categories, priority, due dates and repeats (daily or weekly)
 - Tasks grouped into Overdue, Today and Anytime, with one-tap "Move all to today", search and category filters
-- Tap Mochi to hear which task to do next
+- Play with Mochi: tap her for a task idea, pet her, hold to pick her up, or tap her many times. She has 14 emotes and also reacts to typing, overdue tasks, finishing your day and being left alone
 - On phones, a tab bar shows Tasks, Calendar, Focus or Progress
 - Keyboard: N for a new task, / to search
 - Calendar and month folders: tap a day or a month to see everything you did or will do
@@ -17,7 +17,6 @@ A cozy, illustrated task planner built with plain HTML, CSS and JavaScript (no b
 - Tap a task to edit or delete it
 - Streaks, a weekly chart, a "Coming up" list and a category balance view
 - A sky that follows Philippine time (dawn, day, dusk, night); tap the chip at the top right to preview the others
-- Mochi, a small mascot that reacts to what you do
 - Tasks save automatically in your browser (localStorage), with Export and Import backup buttons
 
 ## How to use

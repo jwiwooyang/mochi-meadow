@@ -125,7 +125,16 @@ const MOUTHS = {
   idle: 'M54 78q6 6 12 0',
   focus: 'M55 80h10',
   happy: 'M52 76q8 12 16 0z',
-  cheer: 'M50 74q10 18 20 0z'
+  cheer: 'M50 74q10 18 20 0z',
+  love: 'M53 77q7 10 14 0z',
+  proud: 'M53 80q7 10 14 0z',
+  shy: 'M55 78q5 5 10 0',
+  wink: 'M53 76q8 10 15 -1z',
+  surprised: 'M60 75a5 6 0 1 0 .1 0z',
+  curious: 'M57 79a3 3 0 1 0 6 0a3 3 0 1 0 -6 0',
+  worried: 'M53 82q7 -7 14 0',
+  dizzy: 'M50 81q3.5 -5 7 0t7 0t7 0',
+  squeeze: 'M54 80q3 -4 6 0t6 0'
 };
 const LINES = {
   add: ['ooh, noted!', 'tucked in!', 'on the list it goes!'],
@@ -135,6 +144,11 @@ const LINES = {
   undo: ['back on the list it goes.', 'oops, un-done!'],
   remove: ['poof! gone.', 'swept away!'],
   poke: ['hehe, that tickles!', 'boop!', 'hi hi!'],
+  pet: ['hehe, more please!', 'so cozy…', 'i like you!'],
+  dizzy: ['whoa, the meadow is spinning!', 'wobble wobble…'],
+  held: ['eep! i can see the whole meadow!', 'wheee, so high up!'],
+  landed: ['oof! soft landing.', 'boing! again?'],
+  wake: ['oh! you are back!', 'i was not napping!'],
   focusDone: ['session complete! stretch time.', 'that was a good one!']
 };
 
@@ -157,13 +171,14 @@ function say(text, mood, hold = 2800) {
   talkTimer = setTimeout(restMood, hold);
 }
 function restMood() {
+  if (asleep || hand.held) return;
   if (timer.running) { setMood('focus'); setBubble('shh… studying with you.'); return; }
   const td = today();
   const open = tasks.filter(t => !t.done);
   const late = open.filter(t => t.due && t.due < td).length;
   const dueToday = open.filter(t => t.due === td).length;
   if (!tasks.length) { setMood('sleepy'); setBubble('zzz… tuck something in?'); }
-  else if (late) { setMood('idle'); setBubble(late === 1 ? 'psst, 1 thing is overdue.' : 'psst, ' + late + ' things are overdue.'); }
+  else if (late) { setMood('worried'); setBubble(late === 1 ? 'psst, 1 thing is overdue.' : 'psst, ' + late + ' things are overdue.'); }
   else if (dueToday) { setMood('idle'); setBubble(dueToday + (dueToday === 1 ? ' thing' : ' things') + ' for today. you got this!'); }
   else if (!open.length) { setMood('happy'); setBubble('all clear! snack time?'); }
   else { setMood('idle'); setBubble('nothing due today. peek at the calendar?'); }
@@ -175,37 +190,165 @@ function animate(node, cls) {
   node.classList.add(cls);
   node.addEventListener('animationend', () => node.classList.remove(cls), { once: true });
 }
-// tap Mochi to hear which task to do next: late things first, then today's, most pressing first
-let pokes = 0;
+// little things that float up from Mochi
+const PUFFS = {
+  heart: '<path d="M0 8C-11 1 -11 -7 -5.5 -7C-2.5 -7 0 -5 0 -3C0 -5 2.5 -7 5.5 -7C11 -7 11 1 0 8Z" fill="#f0436a"/>',
+  star: '<path d="M0.0 -9.0L2.5 -3.4L8.6 -2.8L4.0 1.3L5.3 7.3L0.0 4.2L-5.3 7.3L-4.0 1.3L-8.6 -2.8L-2.5 -3.4Z" fill="#ffc83a"/>',
+  zzz: '<path d="M-6 -6H6L-6 6H6" fill="none" stroke="#fff" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/>'
+};
+function puff(kind, n = 3) {
+  if (reduceMotion.matches) return;
+  const w = el.mochi.offsetWidth, h = el.mochi.offsetHeight;
+  for (let i = 0; i < n; i++) {
+    const box = document.createElement('span');
+    box.innerHTML = '<svg class="puff" viewBox="-12 -12 24 24" aria-hidden="true">' + PUFFS[kind] + '</svg>';
+    const p = box.firstChild;
+    const x = w * (0.2 + 0.6 * (n === 1 ? 0.75 : i / (n - 1))) - 12, y = -h * 0.7, sway = (Math.random() - 0.5) * 40;
+    el.mochi.parentNode.appendChild(p);
+    p.animate([
+      { transform: 'translate(' + x + 'px, ' + y + 'px) scale(.3)', opacity: 0 },
+      { opacity: 1, offset: 0.25 },
+      { transform: 'translate(' + (x + sway) + 'px, ' + (y - 62 - Math.random() * 24) + 'px) scale(1)', opacity: 0 }
+    ], { duration: kind === 'zzz' ? 2200 : 1100, delay: i * 90, fill: 'backwards', easing: 'cubic-bezier(0.23, 1, 0.32, 1)' }).onfinish = () => p.remove();
+  }
+}
+
+// ----- playing with Mochi -----
+// tap: which task to do next (late things first, then today's, most pressing first)
+let pokes = 0, taps = [];
 function nextUp() {
   const td = today();
   return tasks.filter(t => !t.done && (!t.due || t.due <= td))
     .sort((a, b) => (b.pri - a.pri) || (a.due || '9999').localeCompare(b.due || '9999'));
 }
-el.mochi.addEventListener('click', () => {
+function poke() {
+  const now = Date.now();
+  taps = taps.filter(t => now - t < 2200).concat(now);
+  if (taps.length >= 5) { taps = []; animate(el.mochi, 'wiggle'); say(pick(LINES.dizzy), 'dizzy', 2600); return; }
   animate(el.mochi, 'wiggle');
   const next = nextUp();
-  if (!next.length) { say(pick(LINES.poke), 'happy', 1800); return; }
+  if (!next.length) { say(pick(LINES.poke), pick(['happy', 'wink', 'shy']), 1800); return; }
   const t = next[pokes++ % next.length];
-  say('how about “' + (t.text.length > 34 ? t.text.slice(0, 33).trim() + '…' : t.text) + '”?', 'happy', 4200);
+  say('how about “' + (t.text.length > 34 ? t.text.slice(0, 33).trim() + '…' : t.text) + '”?', pokes % 2 ? 'happy' : 'wink', 4200);
   if (tab === 'today' || tab === 'all') {
     const row = $('[data-id="' + CSS.escape(t.id) + '"]', el.list);
     if (row) animate(row, 'nudge');
   }
+}
+// stroke from side to side: a pet. press and hold: pick her up.
+const hand = { down: false, held: false, moved: 0, swallow: false, x: 0, y: 0, lastX: null, dir: 0, run: 0, turns: 0, since: 0, shaken: 0, hold: 0 };
+let lovedAt = 0;
+function stroke(x) {
+  const now = Date.now();
+  if (now - hand.since > 700) { hand.turns = 0; hand.run = 0; hand.lastX = null; }
+  hand.since = now;
+  if (hand.lastX !== null) {
+    const dx = x - hand.lastX, dir = Math.sign(dx);
+    if (dir && dir !== hand.dir) { hand.dir = dir; hand.run = 0; }
+    const before = hand.run;
+    hand.run += Math.abs(dx);
+    if (before < 16 && hand.run >= 16) hand.turns++; // one full stroke
+  }
+  hand.lastX = x;
+  if (hand.turns >= 3) {
+    hand.turns = 1;
+    if (now - lovedAt > 2400) say(pick(LINES.pet), 'love', 2600);
+    lovedAt = now;
+    puff('heart', 3);
+  }
+}
+function pickUp(id) {
+  hand.held = hand.swallow = true;
+  hand.shaken = 0;
+  try { el.mochi.setPointerCapture(id); } catch (e) { /* already let go */ }
+  el.mochi.classList.add('held');
+  say(pick(LINES.held), 'surprised', 60000);
+}
+function putDown() {
+  hand.held = false;
+  const from = el.mochi.style.translate || '0 0';
+  el.mochi.style.translate = '';
+  el.mochi.classList.remove('held');
+  const land = () => {
+    if (hand.shaken > 1100) say(pick(LINES.dizzy), 'dizzy', 2800);
+    else say(pick(LINES.landed), 'squeeze', 1500);
+    animate(el.mochi, 'boing');
+  };
+  if (reduceMotion.matches) { land(); return; }
+  el.mochi.animate([{ translate: from, easing: 'cubic-bezier(.5,0,.9,.6)' }, { translate: '0 0', offset: 0.55, easing: 'ease-out' }, { translate: '0 -16px', offset: 0.78, easing: 'ease-in' }, { translate: '0 0' }], { duration: 520 }).onfinish = land;
+}
+el.mochi.addEventListener('pointerdown', (e) => {
+  if (e.button) return;
+  Object.assign(hand, { down: true, moved: 0, swallow: false, x: e.clientX, y: e.clientY });
+  clearTimeout(hand.hold);
+  hand.hold = setTimeout(() => { if (hand.down && !timer.running) pickUp(e.pointerId); }, 380);
+});
+el.mochi.addEventListener('pointermove', (e) => {
+  if (hand.held) {
+    const dx = Math.max(-130, Math.min(130, e.clientX - hand.x)), dy = Math.max(-140, Math.min(6, e.clientY - hand.y));
+    hand.shaken += Math.hypot(e.movementX, e.movementY);
+    el.mochi.style.translate = dx + 'px ' + dy + 'px';
+    return;
+  }
+  if (hand.down) {
+    hand.moved = Math.max(hand.moved, Math.hypot(e.clientX - hand.x, e.clientY - hand.y));
+    if (hand.moved > 10) { hand.swallow = true; clearTimeout(hand.hold); }
+  }
+  if (!timer.running) stroke(e.clientX);
+});
+['pointerup', 'pointercancel'].forEach(n => window.addEventListener(n, () => {
+  hand.down = false;
+  clearTimeout(hand.hold);
+  if (hand.held) putDown();
+}));
+el.mochi.addEventListener('touchmove', (e) => { if (hand.held) e.preventDefault(); }, { passive: false });
+el.mochi.addEventListener('contextmenu', (e) => e.preventDefault());
+el.mochi.addEventListener('click', () => { if (hand.swallow) hand.swallow = false; else poke(); });
+el.mochi.addEventListener('keydown', (e) => {
+  if (e.key !== 'Enter' && e.key !== ' ') return;
+  e.preventDefault();
+  if (!e.repeat) poke();
 });
 
-if (window.matchMedia('(hover: hover) and (pointer: fine)').matches) {
-  window.addEventListener('pointermove', (e) => {
-    if (el.mochi.dataset.mood === 'sleepy' || reduceMotion.matches) return;
-    const r = el.mochi.getBoundingClientRect();
-    const dx = e.clientX - (r.left + r.width / 2);
-    const dy = e.clientY - (r.top + r.height / 2);
-    const d = Math.hypot(dx, dy) || 1;
-    const x = (dx / d) * Math.min(3, d / 60);
-    const y = (dy / d) * Math.min(2, d / 80);
-    el.eyeL.style.translate = el.eyeR.style.translate = x + 'px ' + y + 'px';
-  }, { passive: true });
+// she looks at the pointer, or at the task you are typing
+function lookAt(x, y) {
+  if (reduceMotion.matches) return;
+  const r = el.mochi.getBoundingClientRect();
+  const dx = x - (r.left + r.width / 2), dy = y - (r.top + r.height / 2), d = Math.hypot(dx, dy) || 1;
+  el.eyeL.style.translate = el.eyeR.style.translate = (dx / d) * Math.min(3, d / 60) + 'px ' + (dy / d) * Math.min(2.5, d / 80) + 'px';
 }
+if (window.matchMedia('(hover: hover) and (pointer: fine)').matches) {
+  window.addEventListener('pointermove', (e) => { if (!hand.held) lookAt(e.clientX, e.clientY); }, { passive: true });
+}
+el.input.addEventListener('input', () => {
+  if (timer.running || !el.input.value) return;
+  const r = el.input.getBoundingClientRect();
+  lookAt(r.left + 40, r.top);
+  setMood('curious');
+  clearTimeout(talkTimer);
+  talkTimer = setTimeout(restMood, 2200);
+});
+
+// left alone for a minute she dozes off, and wakes up when you come back
+const NAP_AFTER = 60000;
+let activeAt = Date.now(), asleep = false;
+function stirred() {
+  activeAt = Date.now();
+  if (!asleep) return;
+  asleep = false;
+  animate(el.mochi, 'boing');
+  say(pick(LINES.wake), 'surprised', 1800);
+}
+['pointermove', 'pointerdown', 'keydown', 'scroll'].forEach(n => window.addEventListener(n, stirred, { passive: true, capture: true }));
+setInterval(() => {
+  if (asleep) { puff('zzz', 1); return; }
+  if (Date.now() - activeAt < NAP_AFTER || timer.running || hand.held) return;
+  asleep = true;
+  clearTimeout(talkTimer);
+  setMood('sleepy');
+  setBubble('zzz…', true);
+  puff('zzz', 1);
+}, 2500);
 
 function burst(origin, big) {
   if (reduceMotion.matches) return;
@@ -761,11 +904,11 @@ function onListChange(e) {
     animate(el.mochi, 'boing');
     const leftToday = tasks.filter(x => !x.done && x.due && x.due <= td).length;
     const hadToday = tasks.some(x => x.done && x.doneAt === td);
-    if (leftToday === 0 && hadToday) { burst(el.mochi, true); say(pick(LINES.allDone), 'cheer', 4200); }
+    if (leftToday === 0 && hadToday) { burst(el.mochi, true); say(pick(LINES.allDone), 'proud', 4200); puff('star', 5); }
     else if (spawned) say('done! next one is set for ' + dueInfo(tasks[0]).label + '.', 'cheer');
     else say(pick(LINES.done), 'cheer');
   } else {
-    say(pick(LINES.undo), 'idle');
+    say(pick(LINES.undo), 'wink');
   }
   if (!inView(t) || spawned || dlgState) setTimeout(renderList, 380);
   else { el.clearDone.hidden = !tasks.some(x => x.done); }
@@ -802,7 +945,7 @@ function onListClick(e) {
     tasks = tasks.filter(t => t.id !== id);
     if (editId === id) leaveEditMode();
     writeStore();
-    say(pick(LINES.remove), 'idle');
+    say(pick(LINES.remove), 'surprised');
     showUndo('Task deleted', before);
     const finish = () => { renderAll(); };
     if (reduceMotion.matches) { finish(); return; }
@@ -812,7 +955,7 @@ function onListClick(e) {
 }
 [el.list, el.dlgList].forEach(l => { l.addEventListener('change', onListChange); l.addEventListener('click', onListClick); });
 
-el.clearDone.addEventListener('click', () => { const before = snapshot(); tasks = tasks.filter(t => !t.done); persistAndRender(); say(pick(LINES.remove), 'idle'); showUndo('Done tasks cleared', before); });
+el.clearDone.addEventListener('click', () => { const before = snapshot(); tasks = tasks.filter(t => !t.done); persistAndRender(); say(pick(LINES.remove), 'surprised'); showUndo('Done tasks cleared', before); });
 el.clearExamples.addEventListener('click', () => {
   const before = snapshot();
   tasks = tasks.filter(t => !t.id.startsWith('ex-'));
@@ -1090,11 +1233,11 @@ function finishTimer(away) {
     writeStore();
     timer.mode = 'break';
     timer.total = timer.left = 5 * 60;
-    if (away) { toFocus(); say('your flower bloomed while you were away! (+' + mins + ' min)', 'cheer', 6000); }
+    if (away) { toFocus(); say('your flower bloomed while you were away! (+' + mins + ' min)', 'proud', 6000); }
     else {
       burst(el.plotBox, true);
       animate(el.mochi, 'boing');
-      say(pick(LINES.focusDone) + ' (+' + mins + ' min)', 'cheer', 4200);
+      say(pick(LINES.focusDone) + ' (+' + mins + ' min)', 'proud', 4200);
     }
     renderList(); renderGarden(true);
   } else {
@@ -1353,7 +1496,7 @@ el.importFile.addEventListener('change', () => {
       persistAndRender();
       say('imported ' + clean.length + (clean.length === 1 ? ' task!' : ' tasks!'), 'happy');
       showUndo('Backup imported', before);
-    } catch (err) { say("hmm, that file didn't look right.", 'idle'); }
+    } catch (err) { say("hmm, that file didn't look right.", 'worried'); }
     el.importFile.value = '';
   };
   r.readAsText(f);
@@ -1379,6 +1522,7 @@ document.addEventListener('keydown', (e) => {
 // ---------- how to use ----------
 const GUIDE = [
   { title: 'Welcome to Mochi’s Meadow', text: 'A cozy place to keep your tasks. Here is a quick look around.' },
+  { view: 'tasks', at: () => el.mochi, title: 'This is Mochi', text: 'Tap her for a task idea. Pet her from side to side, hold to pick her up, or tap her a lot and see what she does.' },
   { view: 'tasks', at: () => el.form, title: 'Add a task', text: 'Type it, pick a day, then press Add. Open the menu beside the days to set a category, priority or repeat.' },
   { view: 'tasks', at: () => $('.task', el.list) || el.tabs, title: 'Finish or change it', text: 'Tap the circle when it is done. Tap the words to edit or delete.' },
   { view: 'calendar', padY: 2, at: () => el.days, title: 'See your days', text: 'Tap a day to see its tasks or add one. Each dot is a task, and a red number means something is overdue.' },
@@ -1405,6 +1549,7 @@ function placeStep(scroll) {
   const s = GUIDE[step], W = document.documentElement.clientWidth, H = window.innerHeight;
   const cw = guideCard.offsetWidth, ch = guideCard.offsetHeight, short = H <= 500, gap = short ? 20 : 40, pad = 10; // the gap leaves room for Mochi on top of the card
   spot.classList.toggle('none', !s.at);
+  $('.guide-mochi').style.display = step === 1 ? 'none' : ''; // the real one is right there
   if (!s.at) {
     Object.assign(spot.style, { left: W / 2 + 'px', top: H / 2 + 'px', width: 0, height: 0 });
     Object.assign(guideCard.style, { left: (W - cw) / 2 + 'px', top: (H - ch) / 2 + 'px' });

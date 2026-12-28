@@ -129,8 +129,18 @@ h1 { width: fit-content; margin-inline: auto; padding: 0 0.06em 0.08em; font-wei
 .mochi .shadow { fill: rgba(40, 40, 60, 0.18); } .mochi .body { fill: url(#m-body); } .mochi .shade { opacity: 0; } .mochi .shine { fill: #fff; opacity: 0.9; } .mochi .sprout { fill: url(#m-leaf); } .mochi .blush { fill: url(#m-blush); }
 .mochi .eye { fill: #3b2a2a; transform-box: fill-box; transform-origin: center; animation: blink 4.6s infinite; transition: translate 90ms linear; }
 .mochi .mouth { fill: none; stroke: #3b2a2a; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
-.mochi[data-mood="sleepy"] .eye { transform: scaleY(0.12); animation: none; } .mochi[data-mood="focus"] .eye { transform: scaleY(0.55); animation: none; } .mochi[data-mood="cheer"] .eye { transform: scaleY(0.35); animation: none; }
-.mochi:is([data-mood="happy"], [data-mood="cheer"]) .mouth { fill: #ff8fa6; }
+.mochi { position: relative; z-index: 1; touch-action: pan-y; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; transition: rotate 260ms var(--ease), scale 200ms var(--ease); } .mochi.held .shadow { opacity: 0; } .mochi.held { cursor: grabbing; scale: 0.94 1.08; transition: none; }
+.mochi .line { fill: none; stroke: #3b2a2a; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; } .mochi .drop { fill: #8fd0ff; stroke: #5aa9e6; stroke-width: 1.2; }
+/* one emote at a time: the mood shows its own eyes and hides the normal ones */
+.alt { display: none; }
+.mochi[data-mood="love"] .love, .mochi[data-mood="proud"] .proud, .mochi[data-mood="dizzy"] .dizzy, .mochi[data-mood="shy"] .shy, .mochi[data-mood="cheer"] .shy, .mochi[data-mood="sleepy"] .sleepy, .mochi[data-mood="wink"] .wink, .mochi[data-mood="squeeze"] .squeeze, .mochi[data-mood="worried"] .worried { display: block; }
+.mochi:is([data-mood="love"], [data-mood="proud"], [data-mood="dizzy"], [data-mood="shy"], [data-mood="cheer"], [data-mood="sleepy"], [data-mood="squeeze"]) .eye, .mochi[data-mood="wink"] #eyeR { display: none; }
+.mochi[data-mood="focus"] .eye { transform: scaleY(0.55); animation: none; } .mochi[data-mood="surprised"] .eye { transform: scale(1.28); animation: none; } .mochi[data-mood="curious"] { rotate: -5deg; }
+.mochi:is([data-mood="happy"], [data-mood="cheer"], [data-mood="love"], [data-mood="proud"], [data-mood="surprised"], [data-mood="wink"]) .mouth { fill: #ff8fa6; } .mochi:is([data-mood="love"], [data-mood="shy"]) .blush { r: 12px; }
+.mochi[data-mood="sleepy"] svg { transform-origin: 50% 100%; animation: breathe 3.6s ease-in-out infinite; }
+.beat { animation: beat 700ms ease-in-out infinite; } @keyframes beat { 50% { transform: scale(1.18); } } .spin { animation: spin 900ms linear infinite; } @keyframes spin { to { transform: rotate(360deg); } }
+/* .puff: hearts, stars and z's */
+.puff { position: absolute; left: 0; bottom: 0; z-index: 2; width: 24px; height: 24px; overflow: visible; pointer-events: none; }
 .boing { animation: boing 420ms var(--spring); } .wiggle { animation: wiggle 360ms var(--ease); }
 @keyframes blink { 0%, 94%, 100% { transform: scaleY(1); } 97% { transform: scaleY(0.1); } }
 @keyframes boing { 30% { transform: scale(1.1, 0.88); } 60% { transform: scale(0.94, 1.1) translateY(-8px); } }
