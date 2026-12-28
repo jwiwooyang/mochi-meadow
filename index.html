@@ -268,6 +268,7 @@
         </div>
           
           <header class="sheet-head"><h2>To-do pile</h2></header>
+          <button type="button" class="btn-soft start-btn" id="startBtn">Help me start</button>
 
           <div class="tabs" id="tabs" role="tablist" aria-label="Show tasks">
             <span class="pill" id="pill" aria-hidden="true"></span>
@@ -497,6 +498,16 @@
       </div>
       <div class="cat-foot"><button type="button" class="link-btn" id="classDelete" hidden>Delete class</button><button type="submit" class="btn-main push">Save</button></div>
     </form>
+  </dialog>
+
+  <dialog class="dlg start-dlg" id="startDialog" aria-labelledby="startTask">
+    <div class="dlg-card">
+      <header class="dlg-head"><p class="dlg-kicker">Let's start with</p><button type="button" class="icon-btn" id="startClose" aria-label="Close"><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg></button></header>
+      <svg class="start-mochi" viewBox="0 0 120 110" aria-hidden="true"><use href="#mochi-art"/></svg>
+      <h2 id="startTask"></h2>
+      <p id="startStep"></p>
+      <div class="cat-foot"><button type="button" class="btn-soft" id="startOther">Pick another</button><button type="button" class="btn-main" id="startGo">Start 5 minutes</button></div>
+    </div>
   </dialog>
 
   <div class="toast" id="toast" role="status" hidden><span id="toastText"></span><button type="button" id="toastUndo">Undo</button></div>

@@ -18,6 +18,7 @@ A cozy, illustrated task planner built with plain HTML, CSS and JavaScript (no b
 - A weekly class schedule with rooms, showing what is on now and what is next
 - Exam countdowns, with one button that adds study days before the exam
 - Type the day in the task: "Math quiz Friday 3pm", "every Mon and Wed", "bukas", "sa Lunes"
+- "Help me start": Mochi picks a task, gives one tiny first step and starts 5 minutes
 - Steps, notes with links, and an optional time on any task
 - Your own categories: rename, recolor, add or delete them (up to 12)
 - Tap a task to edit or delete it

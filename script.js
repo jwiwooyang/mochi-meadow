@@ -1982,6 +1982,60 @@ $('#classDelete').addEventListener('click', () => {
 $('.class-close').addEventListener('click', () => classDlg.close());
 classDlg.addEventListener('click', (e) => { if (e.target === classDlg) classDlg.close(); });
 
+// ---------- help me start ----------
+const FIRST_STEPS = [ // the smallest useful thing, by the kind of task
+  [/\b(read|chapter|basahin|basa)\b/i, 'Open it and read one paragraph.'],
+  [/\b(write|essay|report|draft|paper|paragraph|script|isulat|sulat)\b/i, 'Write one messy sentence. It can be bad.'],
+  [/\b(study|review|exam|quiz|midterms?|finals|aral|mag-aral)\b/i, 'Open your notes and read one heading.'],
+  [/\b(code|coding|website|app|program|debug|project)\b/i, 'Open the file and find where you stopped.'],
+  [/\b(slides?|deck|presentation|powerpoint|canva)\b/i, 'Make one slide with only a title.'],
+  [/\b(email|message|send|reply|text|call)\b/i, 'Open the message and type the greeting.'],
+  [/\b(submit|form|apply|application|register|enroll)\b/i, 'Open the form and fill in your name.'],
+  [/\b(pay|bill|bayad|bayaran)\b/i, 'Open the payment page.'],
+  [/\b(clean|tidy|laundry|dishes|linis|laba)\b/i, 'Put away five things.'],
+  [/\b(walk|run|exercise|workout|gym|stretch)\b/i, 'Put on your shoes.'],
+  [/\b(buy|groceries|shop|bili|bilhin)\b/i, 'List three things to get.'],
+  [/\b(return|bring|dalhin|isauli)\b/i, 'Put it in your bag now.']
+];
+const startDlg = $('#startDialog');
+let startList = [], startAt = 0;
+function tinyStep(t) {
+  const next = (t.steps || []).find(s => !s.d);
+  if (next) return 'First step: ' + next.t;
+  const hit = FIRST_STEPS.find(([re]) => re.test(t.text));
+  return hit ? hit[1] : 'Get what you need in front of you.';
+}
+function showStart() {
+  const t = startList[startAt];
+  $('#startTask').textContent = t.text;
+  $('#startStep').textContent = tinyStep(t);
+  $('#startOther').hidden = startList.length < 2;
+}
+$('#startBtn').addEventListener('click', () => {
+  if (timer.running) { setZen(true); return; }
+  const td = today(), now = nextUp();
+  startList = now.length ? now : tasks.filter(t => !t.done && t.due > td).sort(byWhen).slice(0, 5);
+  if (!startList.length) { say('nothing to start. you are free!', 'happy'); return; }
+  startAt = 0;
+  showStart();
+  startDlg.showModal();
+  $('#startGo').focus({ focusVisible: false });
+});
+$('#startOther').addEventListener('click', () => { startAt = (startAt + 1) % startList.length; showStart(); });
+$('#startClose').addEventListener('click', () => startDlg.close());
+startDlg.addEventListener('click', (e) => { if (e.target === startDlg) startDlg.close(); });
+$('#startGo').addEventListener('click', () => {
+  startDlg.close();
+  stopTimer(); // a paused session or an unused break makes way
+  const spent = timer.mode === 'focus' && !fresh() ? Math.floor((timer.total - timer.left) / 60) : 0;
+  if (spent) { logMinutes(spent); writeStore(); }
+  el.focusLen.value = 5;
+  toFocus();
+  el.focusTask.value = startList[startAt].id;
+  goTo('focus');
+  startTimer();
+});
+
 // ---------- how to use ----------
 const GUIDE = [
   { title: 'Welcome to Mochi’s Meadow', text: 'A cozy place to keep your tasks. Here is a quick look around.' },
