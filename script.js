@@ -740,7 +740,13 @@ function onListChange(e) {
     const step = t.repeat === 'daily' ? 1 : 7;
     let next = addDays(t.due || td, step);
     while (next <= td) next = addDays(next, step);
-    tasks.unshift({ ...t, id: newId(), done: false, doneAt: '', due: next, mins: 0 });
+    const copy = { ...t, id: newId(), done: false, doneAt: '', due: next, mins: 0 };
+    tasks.unshift(copy);
+    t.nextId = copy.id;
+    spawned = true;
+  } else if (!t.done && t.nextId) { // unticked: take back the next one it made
+    tasks = tasks.filter(x => x.id !== t.nextId || x.done);
+    delete t.nextId;
     spawned = true;
   }
   writeStore();
