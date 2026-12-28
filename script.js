@@ -1610,11 +1610,38 @@ document.addEventListener('keydown', (e) => {
 
 // finished flowers stand on the grass beside the plot
 const BED_X = [262, 288, 314, 340, 48, 24];
+const flowerArt = (k) => '<path d="M0 2V-32" stroke="#5bb98c" stroke-width="4.500" stroke-linecap="round"/><path d="M0 0C-16 -2 -20 -11 -20 -19C-8 -18 -1 -11 0 0Z" fill="url(#f-leaf)"/><g transform="translate(0 -28)">' + KINDS[k].art + '</g>';
+
+// every flower you ever grew, one month at a time
+let bedY = parse(today()).getFullYear(), bedM = parse(today()).getMonth();
+const flowersIn = (prefix) => Object.keys(garden).filter(d => d.startsWith(prefix)).sort().flatMap(d => garden[d].filter(f => KINDS[f.k]).map(f => ({ ...f, d })));
+const dayName = (d) => MONTHS[parse(d).getMonth()].slice(0, 3) + ' ' + parse(d).getDate();
+function renderBed() {
+  const list = flowersIn(bedY + '-' + pad(bedM + 1)), all = flowersIn('').length, now = parse(today());
+  $('#bedMonth').textContent = MONTHS[bedM] + ' ' + bedY;
+  $('#bedNext').disabled = bedY === now.getFullYear() && bedM === now.getMonth();
+  $('#bed').innerHTML = list.length
+    ? list.map((f, i) => '<button type="button" data-i="' + i + '" aria-label="' + dayName(f.d) + ', ' + KINDS[f.k].name + ', ' + f.m + ' minutes"><svg viewBox="-36 -82 72 90" aria-hidden="true">' + flowerArt(f.k) + '</svg></button>').join('')
+    : '<p>' + (all ? 'Nothing grew this month.' : 'Finish a focus session to grow your first flower.') + '</p>';
+  $('#bedNote').textContent = all ? list.length + (list.length === 1 ? ' flower' : ' flowers') + ' this month, ' + all + ' in all.' : '';
+}
+$('#bed').addEventListener('click', (e) => {
+  const b = e.target.closest('button');
+  if (!b) return;
+  $$('#bed .on').forEach(x => x.classList.remove('on'));
+  b.classList.add('on');
+  $('#bedNote').textContent = b.getAttribute('aria-label') + '.';
+});
+function shiftBed(n) { const d = new Date(bedY, bedM + n, 1); bedY = d.getFullYear(); bedM = d.getMonth(); renderBed(); }
+$('#bedPrev').addEventListener('click', () => shiftBed(-1));
+$('#bedNext').addEventListener('click', () => shiftBed(1));
+
 function renderGarden(justPlanted) {
+  renderBed();
   const list = garden[today()] || [];
   $('#gardenText').textContent = list.length ? list.length + (list.length === 1 ? ' flower' : ' flowers') + ' grown today' : '';
   $('#beds').innerHTML = list.slice(-BED_X.length).map((f, i, a) =>
-    '<g transform="translate(' + BED_X[i] + ' 106) scale(.62)"><g class="' + (justPlanted && i === a.length - 1 ? 'new' : '') + '"><path d="M0 2V-32" stroke="#5bb98c" stroke-width="4.500" stroke-linecap="round"/><path d="M0 0C-16 -2 -20 -11 -20 -19C-8 -18 -1 -11 0 0Z" fill="url(#f-leaf)"/><g transform="translate(0 -28)">' + KINDS[f.k].art + '</g></g></g>').join('');
+    '<g transform="translate(' + BED_X[i] + ' 106) scale(.62)"><g class="' + (justPlanted && i === a.length - 1 ? 'new' : '') + '">' + flowerArt(f.k) + '</g></g>').join('');
 }
 
 // ---------- sky (follows Philippine time) ----------

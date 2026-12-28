@@ -12,7 +12,7 @@ A cozy, illustrated task planner built with plain HTML, CSS and JavaScript (no b
 - On phones, a tab bar shows Tasks, Calendar, Focus or Progress
 - Keyboard: N for a new task, / to search
 - Calendar and month folders: tap a day or a month to see everything you did or will do
-- Focus: drag a seed deeper into the soil to set 5 to 60 minutes, then watch it grow up to the grass and bloom when time is up (full-screen timer with watering, a breathing guide, rain or wave sounds, and an optional desktop alert). A chime plays when it ends. Finished flowers stay in the day's garden
+- Focus: drag a seed deeper into the soil to set 5 to 60 minutes, then watch it grow up to the grass and bloom when time is up (full-screen timer with watering, a breathing guide, rain or wave sounds, and an optional desktop alert). A chime plays when it ends. Every finished flower stays in your garden, month by month
 - Undo for deleting and sweeping tasks
 - The page is a slice of the meadow: sky and grass on top, then soil that gets browner and darker as you scroll
 - Steps, notes with links, and an optional time on any task
