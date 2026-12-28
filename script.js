@@ -20,20 +20,19 @@ const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 
 const FULLDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 const CATS = {
-  life:  { i: 'c-life', n: 'Life' },
-  study: { i: 'c-study', n: 'Study' },
-  work:  { i: 'c-work', n: 'Work' },
-  care:  { i: 'c-care', n: 'Self-care' },
-  move:  { i: 'c-move', n: 'Move' },
-  money: { i: 'c-money', n: 'Money' }
+  life:  { n: 'Life' },
+  study: { n: 'Study' },
+  work:  { n: 'Work' },
+  care:  { n: 'Self-care' },
+  move:  { n: 'Move' },
+  money: { n: 'Money' }
 };
 const PRI = { 1: 'chill', 2: 'soon', 3: 'urgent' };
 const FOLDER_COLORS = ['#ffc9d6', '#bfeed3', '#ffd9b8', '#ffeaa3', '#ddd0ff', '#c4e3fa'];
 const BAR_COLORS = ['#ff9fb4', '#ffd95e', '#8fdcb4', '#a8d8f8', '#c9b8ff', '#ffbf94', '#ff8fa3'];
 const CONFETTI = ['#ff7b8d', '#ffd95e', '#8fdcb4', '#a8d8f8', '#ffc2cf', '#d9c7ff'];
 const ic = (id, cls) => '<svg class="ic' + (cls ? ' ' + cls : '') + '" aria-hidden="true"><use href="#' + id + '"/></svg>';
-const catArt = (cat) => '<svg class="cart" aria-hidden="true"><use href="#' + CATS[cat].i + '"/></svg>';
-const chipHTML = (cat) => '<span class="cchip" data-cat="' + cat + '">' + catArt(cat) + '</span>';
+const dotHTML = (cat) => '<i class="dot" data-cat="' + cat + '"></i>';
 const PAGE_SIZE = 7;
 const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 
@@ -56,8 +55,8 @@ const el = {
   mochi: $('#mochi'), bubble: $('#bubble'), eyeL: $('#eyeL'), eyeR: $('#eyeR'), mouth: $('#mouth'),
   focusTask: $('#focusTask'), focusLen: $('#focusLen'), focusGo: $('#focusGo'), focusReset: $('#focusReset'),
   toast: $('#toast'), toastText: $('#toastText'), toastUndo: $('#toastUndo'),
-  dial: $('#dial'), knob: $('#knob'), plant: $('#plant'), bloom: $('#bloom'), focusSheet: $('#focus'), focusLine: $('#focusLine'),
-  ring: $('#ringBar'), timeText: $('#timeText'), modeText: $('#modeText')
+  plotBox: $('#plotBox'), plot: $('#plot'), seed: $('#seed'), plant: $('#plant'), bloom: $('#bloom'), focusSheet: $('#focus'), focusLine: $('#focusLine'),
+   timeText: $('#timeText'), modeText: $('#modeText')
 };
 
 // ---------- storage ----------
@@ -305,10 +304,9 @@ function renderFolders() {
     b.dataset.month = m;
     b.setAttribute('role', 'listitem');
     b.setAttribute('aria-label', name + ' ' + viewY + ', ' + open.length + ' to do');
-    b.innerHTML = '<span class="peek"></span><span class="body">' + (open.length ? FACES.awake : inMonth.length ? FACES.happy : FACES.asleep) + '<b></b><small></small></span>';
-    $('.peek', b).innerHTML = cats.map(chipHTML).join('');
+    b.innerHTML = '<span class="body">' + (open.length ? FACES.awake : inMonth.length ? FACES.happy : FACES.asleep) + '<b></b><small></small></span>';
     $('b', b).textContent = name.slice(0, 3);
-    $('small', b).textContent = open.length ? open.length + ' to do' : inMonth.length ? 'all done' : 'napping';
+    $('small', b).textContent = open.length ? open.length + ' to do' : inMonth.length ? 'all done' : '';
     return b;
   }));
 }
@@ -336,7 +334,7 @@ function renderCalendar() {
       + (open.length && k < td ? ' late' : '') + (here.length && !open.length ? ' clear' : '');
     b.setAttribute('aria-label', WEEKDAYS[d.getDay()] + ' ' + d.getDate() + ' ' + MONTHS[d.getMonth()] + ', ' + here.length + (here.length === 1 ? ' task' : ' tasks'));
     b.setAttribute('aria-pressed', k === picked ? 'true' : 'false');
-    b.innerHTML = '<span class="n">' + d.getDate() + '</span><span class="st">' + shown.map(t => chipHTML(t.cat)).join('') + (extra > 0 ? '<em>+' + extra + '</em>' : '') + '</span>';
+    b.innerHTML = '<span class="n">' + d.getDate() + '</span><span class="st">' + shown.map(t => dotHTML(t.cat)).join('') + (extra > 0 ? '<em>+' + extra + '</em>' : '') + '</span>';
     cells.push(b);
   }
   el.days.replaceChildren(...cells);
@@ -372,7 +370,6 @@ function buildTask(t) {
   li.dataset.cat = t.cat;
   const info = dueInfo(t);
   li.innerHTML =
-    chipHTML(t.cat) +
     '<label class="check"><input type="checkbox"><span class="box">' + tick + '</span></label>' +
     '<div class="tbody"><span class="label"></span><div class="meta"></div></div>' +
     '<div class="acts">' +
@@ -393,11 +390,12 @@ function buildTask(t) {
     meta.appendChild(sp);
   };
   const esc = (x) => String(x).replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
-  if (info) addTag(ic('i-calendar') + esc(info.label), info.cls, 'Due date');
-  else addTag('no date', '');
-  addTag('<b class="meter" data-n="' + t.pri + '"><i></i><i></i><i></i></b>' + PRI[t.pri], 'p' + t.pri, 'Priority');
-  if (t.repeat !== 'none') addTag(ic('i-repeat') + t.repeat, '', 'Repeats ' + t.repeat);
-  if (t.mins) addTag(ic('i-hourglass') + t.mins + 'm', '', 'Focus time logged');
+  // only say what the group heading and the colored checkbox do not
+  if (info && info.cls !== 'today') addTag(esc(info.label), info.cls);
+  if (t.pri === 3) addTag('urgent', 'p3');
+  addTag(CATS[t.cat].n, '');
+  if (t.repeat !== 'none') addTag(t.repeat, '');
+  if (t.mins) addTag(t.mins + ' min focused', '');
   $('[data-act="focus"]', li)?.setAttribute('aria-label', 'Focus on "' + t.text + '"');
   $('[data-act="edit"]', li).setAttribute('aria-label', 'Edit "' + t.text + '"');
   $('[data-act="del"]', li).setAttribute('aria-label', 'Delete "' + t.text + '"');
@@ -430,7 +428,6 @@ function renderList() {
       rows.push(h);
     }
     const row = buildTask(t);
-    if (g === 'Today') $('.tag.today', row)?.remove(); // the heading already says it
     rows.push(row);
   });
   el.list.replaceChildren(...rows);
@@ -475,18 +472,8 @@ function renderTabs() {
 }
 
 function renderCatFilter() {
-  const btns = [['all', 'All', 'Show every task']].concat(Object.keys(CATS).map(k => [k, chipHTML(k), CATS[k].n]));
-  el.catFilter.replaceChildren(...btns.map(([k, label, title]) => {
-    const b = document.createElement('button');
-    b.type = 'button';
-    b.dataset.cat = k;
-    b.innerHTML = label;
-    b.title = title;
-    b.setAttribute('aria-label', title);
-    b.setAttribute('aria-pressed', k === catFilter ? 'true' : 'false');
-    b.className = k === catFilter ? 'on' : '';
-    return b;
-  }));
+  el.catFilter.innerHTML = '<option value="all">All categories</option>' + Object.keys(CATS).map(k => '<option value="' + k + '">' + CATS[k].n + '</option>').join('');
+  el.catFilter.value = catFilter;
 }
 
 function renderFocusSelect() {
@@ -512,7 +499,7 @@ function renderPanels() {
     const b = document.createElement('button');
     b.type = 'button'; b.className = 'up'; b.dataset.date = t.due;
     const info = dueInfo(t);
-    b.innerHTML = chipHTML(t.cat) + '<span class="up-text"></span><span class="tag ' + info.cls + '"></span>';
+    b.innerHTML = dotHTML(t.cat) + '<span class="up-text"></span><span class="tag ' + info.cls + '"></span>';
     $('.up-text', b).textContent = t.text;
     $('.tag', b).textContent = info.label;
     b.setAttribute('aria-label', t.text + ', due ' + info.label + '. Open that day.');
@@ -530,7 +517,7 @@ function renderPanels() {
     const row = document.createElement('div');
     row.className = 'mix-row';
     row.dataset.cat = k;
-    row.innerHTML = chipHTML(k) + '<div class="mix-mid"><span>' + CATS[k].n + '</span><div class="mix-bar"><i></i></div></div><b>' + n + '</b>';
+    row.innerHTML = dotHTML(k) + '<div class="mix-mid"><span>' + CATS[k].n + '</span><div class="mix-bar"><i></i></div></div><b>' + n + '</b>';
     $('.mix-bar i', row).style.setProperty('--w', Math.round(n / max * 100) + '%');
     return row;
   }));
@@ -610,7 +597,7 @@ function persistAndRender() { writeStore(); renderAll(); }
 
 // ---------- composer ----------
 el.catPicker.innerHTML = Object.keys(CATS).map((k, i) =>
-  '<label title="' + CATS[k].n + '" data-cat="' + k + '"><input type="radio" name="cat" value="' + k + '"' + (i === 0 ? ' checked' : '') + '><span>' + chipHTML(k) + CATS[k].n + '</span></label>').join('');
+  '<label title="' + CATS[k].n + '" data-cat="' + k + '"><input type="radio" name="cat" value="' + k + '"' + (i === 0 ? ' checked' : '') + '><span>' + dotHTML(k) + CATS[k].n + '</span></label>').join('');
 $$('#catPicker label').forEach(l => l.querySelector('input').setAttribute('aria-label', l.title));
 const radio = (name) => (el.form.elements[name] || {}).value;
 
@@ -625,7 +612,7 @@ function syncQuickChips() {
   const cat = radio('cat') || 'life';
   const quick = $('.chip-btn.on[data-quick]');
   const d = el.due.value && !quick ? parse(el.due.value) : null;
-  el.moreSum.innerHTML = chipHTML(cat) + CATS[cat].n + ', ' + PRI[radio('pri') || 2]
+  el.moreSum.innerHTML = dotHTML(cat) + CATS[cat].n + ', ' + PRI[radio('pri') || 2]
     + (d ? ', ' + MONTHS[d.getMonth()].slice(0, 3) + ' ' + d.getDate() : '')
     + (el.repeat.value !== 'none' ? ', ' + el.repeat.value : '');
 }
@@ -653,6 +640,7 @@ function leaveEditMode() {
   el.addLabel.textContent = 'Add';
   el.composerTitle.textContent = 'New task';
   el.cancelEdit.hidden = true;
+  $('#deleteTask').hidden = true;
   el.input.value = '';
   el.repeat.value = 'none';
   el.due.value = today();
@@ -709,6 +697,7 @@ function startEdit(id) {
   el.addLabel.textContent = 'Save';
   el.composerTitle.textContent = 'Editing task';
   el.cancelEdit.hidden = false;
+  $('#deleteTask').hidden = false;
   setDetails(true);
   setView('tasks');
   syncQuickChips();
@@ -786,7 +775,7 @@ function onListClick(e) {
     showUndo(late.length + (late.length === 1 ? ' task' : ' tasks') + ' moved to today', before);
     return;
   }
-  const btn = e.target.closest('.act');
+  const btn = e.target.closest('.act') || (e.target.closest('.tbody') && $('[data-act="edit"]', e.target.closest('.task'))); // tapping the text edits it
   if (!btn) return;
   const li = btn.closest('.task');
   const id = li.dataset.id;
@@ -866,13 +855,7 @@ $$('.stat').forEach(b => b.addEventListener('click', () => {
 function shiftYear(n) { viewY += n; renderFolders(); renderCalendar(); }
 $('#prevYear').addEventListener('click', () => shiftYear(-1));
 $('#nextYear').addEventListener('click', () => shiftYear(1));
-el.catFilter.addEventListener('click', (e) => {
-  const b = e.target.closest('button');
-  if (!b) return;
-  catFilter = b.dataset.cat;
-  expanded = false;
-  renderCatFilter(); renderList();
-});
+el.catFilter.addEventListener('change', () => { catFilter = el.catFilter.value; expanded = false; renderList(); });
 el.sort.value = sort;
 el.sort.addEventListener('change', () => { sort = el.sort.value; writeStore(); renderList(); });
 
@@ -926,36 +909,49 @@ const fresh = () => !timer.running && timer.left === timer.total;
 
 const GROW_LINES = ['Roots first. One thing at a time.', 'Look, it is getting taller!', 'You two are doing great.', 'Almost there. Petals are coming.'];
 function focusText() {
-  const kind = KINDS[kindFor(timer.total / 60)].name;
+  const mins = timer.total / 60;
   if (timer.mode === 'break') return timer.running ? 'Stretch, sip some water, rest your eyes.' : 'It bloomed! Take a 5 minute break?';
   if (timer.running) return GROW_LINES[Math.min(3, Math.floor((1 - timer.left / timer.total) * 4))];
-  return fresh() ? 'Grow a ' + kind + '. Tap it to swap.' : 'Paused. Your flower is waiting.';
+  return fresh() ? 'Drag the seed. ' + mins + ' minutes grows a ' + KINDS[kindFor(mins)].name + '.' : 'Paused. Your flower is waiting.';
+}
+
+// ----- the drawing: the seed sits at a depth, and the plant is redrawn for how much has grown -----
+const PLANT_X = 205, SURFACE = 110, TOP = 60;
+const depthOf = (mins) => 128 + mins / 60 * 140;
+const clamp01 = (n) => Math.min(1, Math.max(0, n));
+function drawPlant(g, seedY) { // g runs from 0 (seed) to 1 (in bloom)
+  const len = (seedY - TOP) * g, tip = seedY - len;
+  $('#stem').setAttribute('d', 'M' + PLANT_X + ' ' + seedY + 'c-7 ' + -len / 3 + ' 7 ' + -len * 2 / 3 + ' 0 ' + -len);
+  $('#roots').setAttribute('d', [[-20, 13], [-7, 20], [8, 19], [20, 12]].map(([x, y]) => 'M' + PLANT_X + ' ' + (seedY + 6) + 'q' + x * g * 0.3 + ' ' + y * g * 0.8 + ' ' + x * g + ' ' + y * g).join(''));
+  const put = (id, y, k) => $(id).setAttribute('transform', 'translate(' + PLANT_X + ' ' + y + ') scale(' + k.toFixed(3) + ')');
+  put('#leafL', 103, clamp01((103 - tip) / 26));
+  put('#leafR', 92, clamp01((92 - tip) / 22));
+  const open = clamp01((g - 0.78) / 0.22);
+  put('#bud', tip, clamp01(g * 6) * (1 - open));
+  put('#bloom', tip + 3, open * 1.12);
 }
 function showTimer() {
   const m = Math.floor(timer.left / 60), s = timer.left % 60;
-  const part = timer.left / 3600; // the whole ring is one hour
-  const growing = timer.mode === 'focus' && !fresh();
-  el.timeText.textContent = pad(m) + ':' + pad(s);
-  el.ring.style.strokeDasharray = part + ' 2';
-  el.knob.style.transform = 'rotate(' + part * 360 + 'deg)';
-  el.knob.lastElementChild.style.transform = 'rotate(' + -part * 360 + 'deg)';
-  el.plant.style.setProperty('--g', growing ? (0.06 + 0.94 * (1 - timer.left / timer.total)).toFixed(4) : timer.mode === 'focus' ? (0.5 + 0.5 * part).toFixed(4) : 1);
-  // Mochi watches the heart go round
-  const turn = part * Math.PI * 2;
-  $('.eyes-open', el.dial).style.transform = 'translate(' + (Math.sin(turn) * 2.6).toFixed(2) + 'px, ' + (-Math.cos(turn) * 2.2).toFixed(2) + 'px)';
-  const kind = kindFor(timer.mode === 'focus' ? timer.total / 60 : Number(el.focusLen.value));
+  const ready = fresh() && timer.mode === 'focus';
+  const mins = timer.mode === 'focus' ? timer.total / 60 : Number(el.focusLen.value);
+  // every digit gets an equal slot, so the numbers do not jiggle as they change
+  el.timeText.innerHTML = (pad(m) + ':' + pad(s)).replace(/./g, c => '<i' + (c === ':' ? ' class="colon"' : '') + '>' + c + '</i>');
+  const kind = kindFor(mins);
   if (el.bloom.dataset.kind !== kind) { el.bloom.dataset.kind = kind; el.bloom.innerHTML = KINDS[kind].art; }
-  if (timer.running) {
-    const end = new Date(timer.endAt).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
-    el.modeText.textContent = 'until ' + end;
-  } else el.modeText.textContent = timer.mode === 'break' ? 'break' : fresh() ? 'drag the heart' : 'paused';
+  const y = depthOf(mins);
+  el.seed.style.transform = 'translate(' + PLANT_X + 'px, ' + y + 'px)';
+  drawPlant(ready || timer.mode === 'break' ? 1 : 0.04 + 0.96 * (1 - timer.left / timer.total), y);
+  el.modeText.textContent = timer.running
+    ? 'until ' + new Date(timer.endAt).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })
+    : timer.mode === 'break' ? 'break' : ready ? '' : 'paused';
   if (!breath) el.focusLine.textContent = focusText();
   el.focusSheet.dataset.state = timer.running ? 'on' : fresh() ? 'ready' : 'paused';
   el.focusSheet.dataset.mode = timer.mode;
   document.title = timer.running ? pad(m) + ':' + pad(s) + ' · Mochi\'s Meadow' : "Mochi's Meadow";
   el.focusGo.textContent = timer.running ? 'Pause' : !fresh() ? 'Resume' : timer.mode === 'break' ? 'Start break' : 'Start';
-  el.focusReset.textContent = timer.mode === 'break' ? 'Skip' : zen ? 'End' : 'Reset';
-  $$('[data-len]').forEach(b => { const on = el.focusLen.value === b.dataset.len; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
+  el.focusReset.textContent = timer.mode === 'break' ? 'Skip' : 'End';
+  el.focusReset.hidden = ready;
+  $$('.mark').forEach(k => k.classList.toggle('on', Number(k.dataset.len) === mins));
 }
 function tickTimer() {
   const left = Math.max(0, Math.round((timer.endAt - Date.now()) / 1000));
@@ -996,7 +992,7 @@ function finishTimer() {
     writeStore();
     timer.mode = 'break';
     timer.total = timer.left = 5 * 60;
-    burst(el.dial, true);
+    burst(el.plotBox, true);
     animate(el.mochi, 'boing');
     say(pick(LINES.focusDone) + ' (+' + mins + ' min)', 'cheer', 4200);
     renderList(); renderGarden(true);
@@ -1029,71 +1025,59 @@ el.focusLen.addEventListener('input', () => {
   if (fresh() && timer.mode === 'focus') setLen(el.focusLen.value);
   else el.focusLen.value = timer.mode === 'focus' ? timer.total / 60 : el.focusLen.value;
 });
-$$('[data-len]').forEach(b => b.addEventListener('click', () => setLen(b.dataset.len)));
+$$('.mark').forEach(k => k.addEventListener('click', (e) => { e.stopPropagation(); setLen(Number(k.dataset.len)); }));
 let dragging = false;
 function dragTo(e) {
-  const r = el.dial.getBoundingClientRect();
-  const deg = (Math.atan2(e.clientX - r.left - r.width / 2, -(e.clientY - r.top - r.height / 2)) * 180 / Math.PI + 360) % 360;
-  const was = Number(el.focusLen.value);
-  let mins = Math.round(deg / 30) * 5;
-  if (was >= 45 && mins <= 15) mins = 60; // do not jump across the top
-  else if (was <= 15 && mins >= 45) mins = 5;
-  mins = Math.min(60, Math.max(5, mins));
-  if (mins !== was) setLen(mins);
+  const pt = new DOMPoint(e.clientX, e.clientY).matrixTransform(el.plot.getScreenCTM().inverse());
+  setLen(Math.min(60, Math.max(5, Math.round((pt.y - 128) / 140 * 12) * 5)));
 }
-[$('#ringHit'), el.knob].forEach(n => n.addEventListener('pointerdown', (e) => {
+el.seed.addEventListener('pointerdown', (e) => {
   if (!fresh() || timer.mode !== 'focus') return;
   e.preventDefault();
   dragging = true;
-  el.dial.classList.add('dragging');
-  dragTo(e);
-}));
+  el.plotBox.classList.add('dragging');
+});
 window.addEventListener('pointermove', (e) => { if (dragging) dragTo(e); });
-['pointerup', 'pointercancel'].forEach(n => window.addEventListener(n, () => { dragging = false; el.dial.classList.remove('dragging'); }));
+['pointerup', 'pointercancel'].forEach(n => window.addEventListener(n, () => { dragging = false; el.plotBox.classList.remove('dragging'); }));
 
-// tap the meadow (or Water) to water the plant
+// small animated bits: shapes that fly in and tidy up after themselves
+function fling(d, fill, frames, opts) {
+  const p = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+  p.setAttribute('d', d); p.setAttribute('fill', fill); p.style.pointerEvents = 'none';
+  el.plot.appendChild(p);
+  p.animate(frames, Object.assign({ fill: 'backwards' }, opts)).onfinish = () => p.remove();
+}
 function water() {
   if (reduceMotion.matches) return;
-  const NS = 'http://www.w3.org/2000/svg';
   for (let i = 0; i < 9; i++) {
-    const d = document.createElementNS(NS, 'path');
-    d.setAttribute('d', 'M0 -6C3 -2 4 0 4 2A4 4 0 0 1 -4 2C-4 0 -3 -2 0 -6Z');
-    d.setAttribute('fill', i % 2 ? '#ffffff' : '#7fc4ff');
-    const x = 190 + (Math.random() - 0.5) * 60;
-    $('#plot').appendChild(d);
-    d.animate([
-      { transform: 'translate(' + x + 'px, 128px) scale(.5)', opacity: 0 },
+    const x = PLANT_X + (Math.random() - 0.5) * 70;
+    fling('M0 -6C3 -2 4 0 4 2A4 4 0 0 1 -4 2C-4 0 -3 -2 0 -6Z', i % 2 ? '#d8ecff' : '#7fc4ff', [
+      { transform: 'translate(' + x + 'px, 8px) scale(.6)', opacity: 0 },
       { opacity: 1, offset: 0.2 },
-      { transform: 'translate(' + x + 'px, 230px) scale(1)', opacity: 1, offset: 0.9 },
-      { transform: 'translate(' + x + 'px, 232px) scale(1.6, .3)', opacity: 0 }
-    ], { duration: 800, delay: i * 70, easing: 'cubic-bezier(.5,0,.9,.6)', fill: 'backwards' }).onfinish = () => d.remove();
+      { transform: 'translate(' + x + 'px, ' + SURFACE + 'px) scale(1.1)', opacity: 1, offset: 0.7 },
+      { transform: 'translate(' + x + 'px, ' + (SURFACE + 40) + 'px) scale(.7)', opacity: 0 } // soaks into the soil
+    ], { duration: 1000, delay: i * 70, easing: 'cubic-bezier(.5,0,.9,.6)' });
   }
-  animate(el.dial, 'watered');
+  animate(el.plotBox, 'watered');
 }
 // tap Mochi for a cuddle
 function cuddle() {
   if (reduceMotion.matches) return;
-  animate($('.mini-in', el.dial), 'boing');
+  animate($('.mini-in', el.plot), 'boing');
   for (let i = 0; i < 3; i++) {
-    const h = document.createElementNS('http://www.w3.org/2000/svg', 'path');
-    h.setAttribute('d', 'M0 30C-34 8 -42 -10 -34 -24C-26 -37 -8 -36 0 -20C8 -36 26 -37 34 -24C42 -10 34 8 0 30Z');
-    h.setAttribute('fill', 'url(#f-hot)');
-    h.style.pointerEvents = 'none';
-    const x = 98 + i * 24;
-    $('#plot').appendChild(h);
-    h.animate([
-      { transform: 'translate(' + x + 'px, 176px) scale(.08)', opacity: 0 },
+    const x = 78 + i * 22;
+    fling('M0 30C-34 8 -42 -10 -34 -24C-26 -37 -8 -36 0 -20C8 -36 26 -37 34 -24C42 -10 34 8 0 30Z', 'url(#f-hot)', [
+      { transform: 'translate(' + x + 'px, 50px) scale(.08)', opacity: 0 },
       { opacity: 1, offset: 0.3 },
-      { transform: 'translate(' + (x + (i - 1) * 10) + 'px, 132px) scale(.22)', opacity: 0 }
-    ], { duration: 1000, delay: i * 110, easing: 'cubic-bezier(0.23, 1, 0.32, 1)', fill: 'backwards' }).onfinish = () => h.remove();
+      { transform: 'translate(' + (x + (i - 1) * 10) + 'px, 8px) scale(.22)', opacity: 0 }
+    ], { duration: 1000, delay: i * 110, easing: 'cubic-bezier(0.23, 1, 0.32, 1)' });
   }
 }
-// tap the flower to try the next kind, Mochi for hearts, anywhere else to water
-const NEXT_LEN = { tulip: 25, heart: 45, star: 15 };
-$('#plot').addEventListener('click', (e) => {
-  if (e.target.closest('.mini')) cuddle();
-  else if (e.target.closest('.plant') && fresh() && timer.mode === 'focus') setLen(NEXT_LEN[el.bloom.dataset.kind]);
-  else water();
+$('#mini').addEventListener('click', cuddle);
+// before a session, tapping the soil moves the seed there; during one, tapping waters the plant
+el.plot.addEventListener('click', (e) => {
+  if (e.target.closest('#mini, #seed')) return;
+  if (fresh() && timer.mode === 'focus' && e.target.id === 'dirt') dragTo(e); else water();
 });
 $('#waterBtn').addEventListener('click', water);
 
@@ -1149,7 +1133,7 @@ function setZen(on) {
   zen = on;
   el.focusSheet.classList.toggle('zen', on);
   document.documentElement.classList.toggle('zen-open', on);
-  $$('.hero, .stats, .tasks-sheet, .cal-sheet, .folders-sheet, .trio, .ground, .dock').forEach(n => { n.inert = on; });
+  $$('.hero, .surface, .tasks-sheet, .cal-sheet, .folders-sheet, .up-sheet, .pair, .ground, .dock').forEach(n => { n.inert = on; });
   const t = tasks.find(x => x.id === el.focusTask.value);
   $('#zenTask').textContent = t ? t.text : 'Free focus';
   if (!on) { setBreath(false); if (soundMode) setSound(0); }
@@ -1158,20 +1142,19 @@ function setZen(on) {
 }
 $('#zenOpen').addEventListener('click', () => setZen(true));
 $('#zenClose').addEventListener('click', () => setZen(false));
-el.dial.addEventListener('dblclick', () => { if (!fresh()) setZen(true); });
 document.addEventListener('keydown', (e) => {
   if (!zen) return;
   if (e.key === 'Escape') setZen(false);
   else if (e.key === ' ' && !e.target.closest('button')) { e.preventDefault(); el.focusGo.click(); }
 });
 
+// finished flowers stand on the grass beside the plot
+const BED_X = [262, 288, 314, 340, 48, 24];
 function renderGarden(justPlanted) {
   const list = garden[today()] || [];
-  $('#gardenText').textContent = list.length
-    ? 'Today’s garden: ' + list.length + (list.length === 1 ? ' flower' : ' flowers')
-    : 'Finish a session to plant today’s first flower.';
-  $('#beds').innerHTML = list.slice(-12).map((f, i, a) =>
-    '<svg viewBox="-30 -78 60 82" class="' + (justPlanted && i === a.length - 1 ? 'new' : '') + '" role="img" aria-label="' + KINDS[f.k].name + ', ' + f.m + ' minutes"><path d="M0 2V-32" stroke="#5bb98c" stroke-width="4.5" stroke-linecap="round"/><path d="M0 0C-16 -2 -20 -11 -20 -19C-8 -18 -1 -11 0 0Z" fill="url(#f-leaf)"/><g transform="translate(0 -28)">' + KINDS[f.k].art + '</g></svg>').join('');
+  $('#gardenText').textContent = list.length ? list.length + (list.length === 1 ? ' flower' : ' flowers') + ' grown today' : '';
+  $('#beds').innerHTML = list.slice(-BED_X.length).map((f, i, a) =>
+    '<g transform="translate(' + BED_X[i] + ' 106) scale(.62)"><g class="' + (justPlanted && i === a.length - 1 ? 'new' : '') + '"><path d="M0 2V-32" stroke="#5bb98c" stroke-width="4.500" stroke-linecap="round"/><path d="M0 0C-16 -2 -20 -11 -20 -19C-8 -18 -1 -11 0 0Z" fill="url(#f-leaf)"/><g transform="translate(0 -28)">' + KINDS[f.k].art + '</g></g></g>').join('');
 }
 
 // ---------- sky (follows Philippine time) ----------
@@ -1267,6 +1250,15 @@ el.importFile.addEventListener('change', () => {
     el.importFile.value = '';
   };
   r.readAsText(f);
+});
+
+$('#deleteTask').addEventListener('click', () => {
+  const before = snapshot();
+  const id = editId;
+  leaveEditMode();
+  tasks = tasks.filter(t => t.id !== id);
+  persistAndRender();
+  showUndo('Task deleted', before);
 });
 
 // keyboard: N for a new task, / to search

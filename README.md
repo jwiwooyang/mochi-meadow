@@ -9,8 +9,10 @@ A cozy, illustrated task planner built with plain HTML, CSS and JavaScript (no b
 - On phones, a tab bar shows Tasks, Calendar, Focus or Progress
 - Keyboard: N for a new task, / to search
 - Calendar and month folders: tap a day or a month to see everything you did or will do
-- Focus garden: drag the dial to set 5 to 60 minutes, then grow a flower with Mochi in a full-screen timer (watering, breathing guide, rain or wave sounds). Finished sessions are planted in the day's garden
+- Focus: drag a seed deeper into the soil to set 5 to 60 minutes, then watch it grow up to the grass and bloom when time is up (full-screen timer with watering, a breathing guide, and rain or wave sounds). Finished flowers stay in the day's garden
 - Undo for deleting and sweeping tasks
+- The page is a slice of the meadow: sky and grass on top, then soil that gets browner and darker as you scroll
+- Tap a task to edit or delete it
 - Mochi as the mouse cursor
 - Streaks, a weekly chart, a "Coming up" list and a category balance view
 - A sky that follows Philippine time (dawn, day, dusk, night); tap the chip at the top right to preview the others
@@ -24,6 +26,6 @@ Open `index.html` in a browser. Fonts (Baloo 2 and Quicksand) load from Google F
 Settings → Pages → Deploy from a branch → `main` / root.
 
 ## Files
-- `index.html` structure and SVG icon sprite
+- `index.html` structure and SVG artwork
 - `style.css` design tokens, the four sky palettes, layout
 - `script.js` app logic, saving, sky and timer
