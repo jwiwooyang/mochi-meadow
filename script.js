@@ -709,7 +709,7 @@ function startEdit(id) {
 
 // ---------- undo ----------
 let toastTimer = null, undoState = null;
-const snapshot = () => JSON.stringify({ tasks, focus });
+const snapshot = () => JSON.stringify({ tasks, focus, garden });
 function hideToast() { el.toast.hidden = true; undoState = null; }
 function showUndo(text, before) {
   undoState = before;
@@ -722,7 +722,7 @@ function showUndo(text, before) {
 }
 el.toastUndo.addEventListener('click', () => {
   if (!undoState) return;
-  ({ tasks, focus } = JSON.parse(undoState));
+  ({ tasks, focus, garden } = JSON.parse(undoState));
   hideToast();
   persistAndRender();
   say('phew, brought back!', 'happy');
@@ -1281,13 +1281,15 @@ el.importFile.addEventListener('change', () => {
         doneAt: /^\d{4}-\d{2}-\d{2}$/.test(t.doneAt || '') ? t.doneAt : '',
         repeat: ['daily', 'weekly'].includes(t.repeat) ? t.repeat : 'none', mins: Number(t.mins) || 0
       }));
+      const before = snapshot();
       tasks = clean; focus = d.focus && typeof d.focus === 'object' ? d.focus : {};
       garden = {};
       Object.entries(d.garden || {}).forEach(([k, v]) => {
         if (Array.isArray(v)) garden[k] = v.filter(x => x && KINDS[x.k]).map(x => ({ k: x.k, m: Number(x.m) || 0 }));
       });
       persistAndRender();
-      say('imported ' + clean.length + ' tasks!', 'happy');
+      say('imported ' + clean.length + (clean.length === 1 ? ' task!' : ' tasks!'), 'happy');
+      showUndo('Backup imported', before);
     } catch (err) { say("hmm, that file didn't look right.", 'idle'); }
     el.importFile.value = '';
   };
