@@ -42,7 +42,6 @@ const firstCat = () => cats[0].id;
 const esc = (x) => String(x).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const PRI = { 1: 'chill', 2: 'soon', 3: 'urgent' };
 const FOLDER_COLORS = ['#ffc9d6', '#bfeed3', '#ffd9b8', '#ffeaa3', '#ddd0ff', '#c4e3fa'];
-const BAR_COLORS = ['#ff9fb4', '#ffd95e', '#8fdcb4', '#a8d8f8', '#c9b8ff', '#ffbf94', '#ff8fa3'];
 const CONFETTI = ['#ff7b8d', '#ffd95e', '#8fdcb4', '#a8d8f8', '#ffc2cf', '#d9c7ff'];
 const ic = (id, cls) => '<svg class="ic' + (cls ? ' ' + cls : '') + '" aria-hidden="true"><use href="#' + id + '"/></svg>';
 const dotHTML = (cat) => '<i class="dot" data-cat="' + cat + '"></i>';
@@ -122,16 +121,21 @@ setCats(cleanCats(saved && saved.cats));
 const countDone = (list) => list.reduce((o, t) => { if (t.done && t.doneAt) o[t.doneAt] = (o[t.doneAt] || 0) + 1; return o; }, {});
 const cleanCounts = (o) => Object.fromEntries(Object.entries(o && typeof o === 'object' ? o : {}).filter(([k, n]) => /^\d{4}-\d{2}-\d{2}$/.test(k) && n > 0).map(([k, n]) => [k, Math.round(n)]));
 let doneLog = saved && saved.doneLog ? cleanCounts(saved.doneLog) : countDone(tasks);
+// focus minutes per day, split by category: { '2026-12-29': { study: 25 } }
+const cleanSplit = (o) => Object.fromEntries(Object.entries(o && typeof o === 'object' ? o : {}).filter(([k, v]) => /^\d{4}-\d{2}-\d{2}$/.test(k) && v && typeof v === 'object')
+  .map(([k, v]) => [k, Object.fromEntries(Object.entries(v).filter(([id, m]) => /^[\w-]{1,30}$/.test(id) && m > 0).map(([id, m]) => [id, Math.round(m)]))]));
+let focusCats = cleanSplit(saved && saved.focusCats);
 function logDone(day, n) { doneLog[day] = Math.max(0, (doneLog[day] || 0) + n); if (!doneLog[day]) delete doneLog[day]; }
 
 // everything that is saved, undone, exported and shared between tabs
-function allState() { return { tasks, focus, garden, cats, doneLog }; }
+function allState() { return { tasks, focus, garden, cats, doneLog, focusCats }; }
 function takeState(d) {
   tasks = d.tasks;
   focus = d.focus || {};
   garden = d.garden || {};
   setCats(cleanCats(d.cats));
   doneLog = d.doneLog ? cleanCounts(d.doneLog) : countDone(tasks);
+  focusCats = cleanSplit(d.focusCats);
   adoptStrays();
 }
 function adoptStrays() { tasks.forEach(t => { if (!CATS[t.cat]) t.cat = firstCat(); }); }
@@ -550,32 +554,37 @@ function renderCalendar() {
   el.days.replaceChildren(...cells);
 }
 
+let weekOff = 0, weekMode = 'tasks'; // how many weeks back, and what the bars show
+const duration = (m) => (m >= 60 ? Math.floor(m / 60) + ' h ' : '') + (m % 60 || m < 60 ? m % 60 + ' min' : '').trim();
 function renderWeek() {
-  renderWeekNote();
-  const td = today();
-  const cols = [];
-  for (let i = 6; i >= 0; i--) {
-    const k = addDays(td, -i);
-    cols.push({ k, n: doneLog[k] || 0, label: WEEKDAYS[parse(k).getDay()] });
-  }
-  const max = Math.max(2, ...cols.map(c => c.n));
-  el.week.replaceChildren(...cols.map((c, i) => {
+  const td = today(), from = weekMode === 'focus' ? focus : doneLog;
+  const cols = Array.from({ length: 7 }, (_, i) => addDays(td, weekOff * 7 - 6 + i)).map(k => ({ k, n: from[k] || 0, label: WEEKDAYS[weekdayOf(k)] }));
+  const max = Math.max(weekMode === 'focus' ? 25 : 2, ...cols.map(c => c.n)), sum = cols.reduce((n, c) => n + c.n, 0);
+  $('#weekTitle').textContent = weekOff ? dayName(cols[0].k) + ' to ' + dayName(cols[6].k) : 'This week';
+  $('#weekNext').disabled = !weekOff;
+  $$('#weekMode button').forEach(b => { const on = b.dataset.mode === weekMode; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
+  el.week.replaceChildren(...cols.map(c => {
     const d = document.createElement('div');
     d.className = 'wcol' + (c.k === td ? ' is-today' : '');
-    d.title = c.n + ' done on ' + c.label;
-    d.innerHTML = '<b>' + c.n + '</b><div class="wtrack"><div class="wbar"></div></div><span>' + c.label.slice(0, 3) + '</span>';
-    const bar = $('.wbar', d);
-    bar.style.setProperty('--h', Math.round((c.n / max) * 100) + '%');
-    bar.classList.toggle('up-face', c.n > 0);
-    bar.style.setProperty('--c', BAR_COLORS[i % BAR_COLORS.length]);
+    d.innerHTML = '<b>' + c.n + '</b><div class="wtrack"><div class="wbar"></div></div><span>' + c.label + '</span>';
+    $('.wbar', d).style.setProperty('--h', Math.round(c.n / max * 100) + '%');
     return d;
   }));
-}
-
-function renderWeekNote() {
+  // which category got the time
+  const by = {};
+  if (weekMode === 'focus') cols.forEach(c => Object.entries(focusCats[c.k] || {}).forEach(([id, m]) => { const k = CATS[id] ? id : 'free'; by[k] = (by[k] || 0) + m; }));
+  const known = Object.values(by).reduce((a, b) => a + b, 0);
+  if (known && sum > known) by.free = (by.free || 0) + sum - known;
+  $('#weekCats').hidden = !known;
+  $('#weekCats').innerHTML = Object.entries(by).sort((a, b) => b[1] - a[1]).map(([id, m]) => '<li>' + dotHTML(id) + esc(CATS[id] ? CATS[id].n : 'No category') + ' <b>' + duration(m) + '</b></li>').join('');
   const s = streakDays();
-  $('#weekNote').textContent = s ? s + ' day streak. One rest day a week is okay.' : 'Finish one thing to start a streak.';
+  $('#weekNote').textContent = weekMode === 'focus' ? (sum ? duration(sum) + ' focused' + (weekOff ? ' that week.' : ' in the last 7 days.') : 'No focus sessions ' + (weekOff ? 'that week.' : 'yet this week.'))
+    : weekOff ? sum + (sum === 1 ? ' task' : ' tasks') + ' done that week.'
+    : s ? s + ' day streak. One rest day a week is okay.' : 'Finish one thing to start a streak.';
 }
+$('#weekPrev').addEventListener('click', () => { weekOff--; renderWeek(); });
+$('#weekNext').addEventListener('click', () => { weekOff = Math.min(0, weekOff + 1); renderWeek(); });
+$('#weekMode').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) { weekMode = b.dataset.mode; renderWeek(); } });
 
 const tick = '<svg viewBox="0 0 16 16"><path d="M3 8.5l3.2 3.2L13 5"/></svg>';
 
@@ -1427,6 +1436,8 @@ function logMinutes(mins, day = today()) {
   focus[day] = (focus[day] || 0) + mins;
   const t = tasks.find(x => x.id === el.focusTask.value);
   if (t) t.mins = (t.mins || 0) + mins;
+  const split = focusCats[day] = focusCats[day] || {}, id = t ? t.cat : 'free';
+  split[id] = (split[id] || 0) + mins;
 }
 function toFocus() { timer.mode = 'focus'; timer.total = timer.left = Number(el.focusLen.value) * 60; }
 function finishTimer(away) {
@@ -1470,7 +1481,7 @@ el.focusReset.addEventListener('click', () => {
   timer.endAt = 0;
   showTimer(); restMood(); saveTimer();
   if (spent) { // stopping early still counts the minutes, it just does not plant a flower
-    logMinutes(spent); writeStore(); renderStats(); renderList();
+    logMinutes(spent); writeStore(); renderStats(); renderList(); renderWeek();
     say(spent + (spent === 1 ? ' minute' : ' minutes') + ' still count!', 'happy');
   }
 });
@@ -1737,6 +1748,7 @@ el.importFile.addEventListener('change', () => {
       setCats(fileCats); renderCatPicker(); syncQuickChips();
       tasks = clean; focus = d.focus && typeof d.focus === 'object' ? d.focus : {};
       doneLog = d.doneLog ? cleanCounts(d.doneLog) : countDone(clean);
+      focusCats = cleanSplit(d.focusCats);
       garden = {};
       Object.entries(d.garden || {}).forEach(([k, v]) => {
         if (Array.isArray(v)) garden[k] = v.filter(x => x && KINDS[x.k]).map(x => ({ k: x.k, m: Number(x.m) || 0 }));

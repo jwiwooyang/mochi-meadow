@@ -388,8 +388,11 @@
 
     <div class="pair" id="progress">
       <section class="sheet week-sheet" aria-label="This week">
-          <header class="sheet-head"><h2>This week</h2></header>
+          <header class="sheet-head"><h2 id="weekTitle">This week</h2>
+            <span class="push steps"><button type="button" class="icon-btn" id="weekPrev" aria-label="Earlier week"><svg class="ic" aria-hidden="true"><use href="#i-left"/></svg></button><button type="button" class="icon-btn" id="weekNext" aria-label="Later week"><svg class="ic" aria-hidden="true"><use href="#i-right"/></svg></button></span></header>
+          <div class="seg" id="weekMode" role="group" aria-label="Show"><button type="button" class="chip-btn on" data-mode="tasks" aria-pressed="true">Tasks done</button><button type="button" class="chip-btn" data-mode="focus" aria-pressed="false">Focus minutes</button></div>
           <div class="week" id="week"></div>
+          <ul class="week-cats" id="weekCats" hidden></ul>
           <p class="week-note" id="weekNote"></p>
         </section>
 

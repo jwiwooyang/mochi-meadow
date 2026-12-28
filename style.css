@@ -311,6 +311,7 @@ textarea { height: auto; min-height: 88px; padding-block: 11px; font-family: inh
 .week { flex: 1; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; min-height: 190px; } .wcol { display: flex; flex-direction: column; align-items: center; gap: 5px; font-size: 0.86rem; color: var(--ink-2); } .wcol b { color: var(--ink); }
 .wtrack { flex: 1; display: flex; align-items: flex-end; width: 100%; max-width: 24px; overflow: hidden; border-radius: 999px; background: var(--fill); } .wbar { position: relative; width: 100%; height: var(--h); border-radius: 999px; background: #ff9db0; transition: height 420ms var(--ease); }
 .is-today .wbar { background: var(--butter); } .wcol.is-today > span { color: var(--ink); font-weight: 700; }
+.seg { display: flex; flex-wrap: wrap; gap: 2px; margin: -6px 0 12px -6px; } .week-cats { list-style: none; display: flex; flex-wrap: wrap; gap: 4px 16px; margin: 14px 0 0; padding: 0; font-size: 0.95rem; } .week-cats li { display: flex; align-items: center; gap: 7px; } .week-cats .dot { background: var(--cat, var(--ink-2)); }
 .week-note { margin-top: 14px; font-size: 0.95rem; color: var(--ink-2); }
 .garden-sheet { grid-column: 1 / -1; } .steps { flex: none; } .icon-btn:disabled { opacity: 0.3; cursor: default; }
 /* rows of grass over a little soil; a new row appears when one is full */
