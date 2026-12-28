@@ -992,8 +992,42 @@ let bell = null;
 function readyBell() { // browsers only allow sound that starts from a press
   try { bell = bell || new (window.AudioContext || window.webkitAudioContext)(); bell.resume(); } catch (e) { bell = null; }
 }
+// after a refresh the browser mutes the page again, so any press while a session runs brings the chime back
+['click', 'pointerup', 'keydown'].forEach(n => window.addEventListener(n, () => {
+  if (timer.running && (!bell || bell.state !== 'running')) readyBell();
+}, true));
+
+// optional desktop alert: unlike sound, it works even if the page is untouched since a refresh
+const ALERT_KEY = 'mochi-meadow-alerts';
+const alertBtn = $('#alertBtn');
+let alerts = false;
+const canAlert = () => 'Notification' in window && Notification.permission === 'granted';
+function setAlerts(on) {
+  alerts = on;
+  alertBtn.textContent = on ? 'Alert on' : 'Alert off';
+  alertBtn.setAttribute('aria-pressed', on);
+  try { localStorage.setItem(ALERT_KEY, on ? 'on' : 'off'); } catch (e) { /* optional */ }
+}
+// phones do not let a page show these, so the button is only for computers
+if ('Notification' in window && window.matchMedia('(hover: hover) and (pointer: fine)').matches) {
+  alertBtn.hidden = false;
+  try { setAlerts(localStorage.getItem(ALERT_KEY) === 'on' && canAlert()); } catch (e) { /* stays off */ }
+  alertBtn.addEventListener('click', async () => {
+    if (alerts) { setAlerts(false); return; }
+    try { if (!canAlert()) await Notification.requestPermission(); } catch (e) { /* handled below */ }
+    if (canAlert()) setAlerts(true);
+    else alertBtn.textContent = 'Alerts are blocked here';
+  });
+}
+function sendAlert(title, body) {
+  if (!alerts || !canAlert()) return;
+  try {
+    const n = new Notification(title, { body, icon: 'favicon.svg', tag: 'mochi-focus' }); // one tag, so two tabs show one alert
+    n.onclick = () => { window.focus(); n.close(); };
+  } catch (e) { /* optional */ }
+}
 function chime() {
-  if (!bell) return;
+  if (!bell || bell.state !== 'running') return; // a muted page would play it late
   [523.25, 659.25, 783.99].forEach((hz, i) => {
     const at = bell.currentTime + i * 0.18, o = bell.createOscillator(), g = bell.createGain();
     o.frequency.value = hz;
@@ -1043,7 +1077,11 @@ function finishTimer(away) {
   const other = readTimer();
   if (other && other.endAt !== timer.endAt) { restoreTimer(); return; } // another tab already finished this one
   stopTimer();
-  if (!away) chime();
+  if (!away) {
+    chime();
+    if (timer.mode === 'focus') sendAlert('Your flower bloomed!', Math.round(timer.total / 60) + ' minutes done. Time for a break.');
+    else sendAlert('Break over', 'Ready when you are.');
+  }
   if (timer.mode === 'focus') {
     const mins = Math.round(timer.total / 60);
     const td = away ? dateFmt.format(new Date(timer.endAt)) : today();
