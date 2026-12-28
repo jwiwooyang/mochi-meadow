@@ -16,6 +16,7 @@ A cozy, illustrated task planner built with plain HTML, CSS and JavaScript (no b
 - Undo for deleting and sweeping tasks
 - The page is a slice of the meadow: sky and grass on top, then soil that gets browner and darker as you scroll
 - A weekly class schedule with rooms, showing what is on now and what is next
+- Exam countdowns, with one button that adds study days before the exam
 - Steps, notes with links, and an optional time on any task
 - Your own categories: rename, recolor, add or delete them (up to 12)
 - Tap a task to edit or delete it

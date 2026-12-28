@@ -50,7 +50,7 @@ const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 
 // ---------- elements ----------
 const el = {
-  form: $('#taskForm'), input: $('#taskInput'), due: $('#dueInput'), time: $('#timeInput'), note: $('#noteInput'), repeat: $('#repeatInput'),
+  form: $('#taskForm'), input: $('#taskInput'), due: $('#dueInput'), time: $('#timeInput'), note: $('#noteInput'), exam: $('#examInput'), repeat: $('#repeatInput'),
   catPicker: $('#catPicker'), addLabel: $('#addLabel'), cancelEdit: $('#cancelEdit'), composerTitle: $('#composerTitle'), skyBtn: $('#skyBtn'), skyIcon: $('#skyIcon'), skyText: $('#skyText'),
   list: $('#taskList'), empty: $('#empty'), emptyText: $('#emptyText'),
   tabs: $('#tabs'), pill: $('#pill'), catFilter: $('#catFilter'), sort: $('#sortInput'),
@@ -224,6 +224,7 @@ function restMood() {
   const dueToday = open.filter(t => t.due === td).length;
   if (!tasks.length) { setMood('sleepy'); setBubble('zzz… tuck something in?'); }
   else if (late) { setMood('worried'); setBubble(late === 1 ? 'psst, 1 thing is overdue.' : 'psst, ' + late + ' things are overdue.'); }
+  else if (open.some(t => t.exam && t.due === td)) { setMood('proud'); setBubble('exam day! breathe. you know this.'); }
   else if (dueToday) { setMood('idle'); setBubble(dueToday + (dueToday === 1 ? ' thing' : ' things') + ' for today. you got this!'); }
   else if (!open.length) { setMood('happy'); setBubble('all clear! snack time?'); }
   else { setMood('idle'); setBubble('nothing due today. peek at the calendar?'); }
@@ -439,6 +440,20 @@ const timeLabel = (s) => { const [h, m] = s.split(':').map(Number); return clock
 const nowTime = () => { const n = manilaNow(); return pad(n.h) + ':' + pad(n.m); };
 const timePassed = (t) => !t.done && t.time && t.due === today() && t.time < nowTime();
 const byWhen = (a, b) => (a.due || '9999').localeCompare(b.due || '9999') || (a.time || '99').localeCompare(b.time || '99');
+// ----- exams -----
+const daysLeft = (t) => daysBetween(today(), t.due);
+const canPlan = (t) => t.exam && !t.done && !t.planned && t.due && daysLeft(t) >= 2;
+const STUDY_ON = [1, 2, 4, 7, 10]; // days before the exam, closest first
+function planStudy(t) {
+  const before = snapshot();
+  const on = STUDY_ON.filter(n => n <= daysLeft(t)).slice(0, t.pri === 1 ? 2 : t.pri === 3 ? 5 : 3).reverse();
+  t.planned = true;
+  on.forEach((n, i) => tasks.unshift({ id: newId(), text: ('Study for ' + t.text).slice(0, 80), cat: t.cat, pri: 2, due: addDays(t.due, -n), done: false, doneAt: '', repeat: 'none', mins: 0, time: '', steps: [], days: [], dom: 0, exam: false, note: 'Study day ' + (i + 1) + ' of ' + on.length + '. Even 25 minutes helps.' }));
+  persistAndRender();
+  say('study days are set. we can do this!', 'proud', 3600);
+  showUndo(on.length + ' study days added', before);
+}
+
 // ----- repeats -----
 const REPEATS = ['none', 'daily', 'weekdays', 'weekly', 'days', 'monthly'];
 const weekdayOf = (s) => parse(s).getDay();
@@ -624,6 +639,7 @@ function buildTask(t) {
   // only say what the group heading and the colored checkbox do not
   if (info && info.cls !== 'today') addTag(esc(info.label) + (t.time && !t.done ? ', ' + timeLabel(t.time) : ''), info.cls);
   else if (t.time && !t.done) addTag(timeLabel(t.time), timePassed(t) ? 'late' : '');
+  if (t.exam) addTag('exam', '');
   if (t.pri === 3) addTag('urgent', 'p3');
   addTag(esc(CATS[t.cat].n), '');
   if (t.repeat !== 'none') addTag(repeatLabel(t), '');
@@ -639,7 +655,7 @@ function buildTask(t) {
 const openRows = new Set();
 function peekText(t) {
   const s = t.steps || [], n = s.filter(x => x.d).length;
-  return [s.length ? n + ' of ' + s.length + (s.length === 1 ? ' step' : ' steps') : '', t.note ? (/https?:\/\//.test(t.note) ? 'note with link' : 'note') : ''].filter(Boolean).join(', ');
+  return [s.length ? n + ' of ' + s.length + (s.length === 1 ? ' step' : ' steps') : '', t.note ? (/https?:\/\//.test(t.note) ? 'note with link' : 'note') : '', canPlan(t) ? 'plan study days' : ''].filter(Boolean).join(', ');
 }
 function addExtra(li, t) {
   if (!peekText(t)) return;
@@ -663,6 +679,7 @@ function addExtra(li, t) {
     });
     box.appendChild(p);
   }
+  if (canPlan(t)) box.insertAdjacentHTML('beforeend', '<button type="button" class="btn-soft plan-btn" data-plan>Add study days before it</button>');
   body.appendChild(box);
 }
 
@@ -761,7 +778,8 @@ function renderPanels() {
   const td = today();
   const open = tasks.filter(isOpen);
   const ahead = open.filter(t => t.due && t.due > td)
-    .sort((a, b) => byWhen(a, b) || (b.pri - a.pri)).slice(0, 5);
+    .sort((a, b) => byWhen(a, b) || (b.pri - a.pri))
+    .filter((t, i, all) => i < 5 || (t.exam && all.filter(x => x.exam).indexOf(t) < 3)); // the next exams always show
   el.upsEmpty.hidden = ahead.length > 0;
   el.ups.replaceChildren(...ahead.map(t => {
     const li = document.createElement('li');
@@ -770,8 +788,10 @@ function renderPanels() {
     const info = dueInfo(t);
     b.innerHTML = dotHTML(t.cat) + '<span class="up-text"></span> <span class="tag ' + info.cls + '"></span>';
     $('.up-text', b).textContent = t.text;
-    $('.tag', b).textContent = info.label;
-    b.setAttribute('aria-label', t.text + ' ' + info.label + ', open that day');
+    const label = t.exam && daysLeft(t) > 1 ? 'exam in ' + daysLeft(t) + ' days' : t.exam ? 'exam ' + info.label : info.label;
+    $('.tag', b).textContent = label;
+    $('.tag', b).classList.toggle('exam', !!t.exam);
+    b.setAttribute('aria-label', t.text + ' ' + label + ', open that day');
     li.appendChild(b);
     return li;
   }));
@@ -962,7 +982,7 @@ $('#stepEdit').addEventListener('keydown', (e) => { // Enter goes to the next st
   if (i === draft.length - 1 && draft.length < 20) draft.push({ t: '', d: false });
   renderSteps(Math.min(i + 1, draft.length - 1));
 });
-function clearExtras() { showDays([]); el.time.value = ''; el.note.value = ''; draft = []; renderSteps(); }
+function clearExtras() { el.exam.checked = false; showDays([]); el.time.value = ''; el.note.value = ''; draft = []; renderSteps(); }
 $$('[data-quick]').forEach(b => b.addEventListener('click', () => {
   el.due.value = b.dataset.quick === 'none' ? '' : addDays(today(), Number(b.dataset.quick));
   syncQuickChips();
@@ -1003,7 +1023,7 @@ el.form.addEventListener('submit', (e) => {
   const text = el.input.value.trim();
   if (!text) { animate(el.form, 'shake'); el.input.focus(); return; }
   const data = { text, cat: radio('cat') || firstCat(), pri: Number(radio('pri')) || 2, due: el.due.value || (el.time.value ? today() : ''), repeat: el.repeat.value,
-    time: el.time.value, note: el.note.value.trim(), steps: draft.map(s => ({ t: s.t.trim(), d: s.d })).filter(s => s.t) };
+    time: el.time.value, exam: el.exam.checked, note: el.note.value.trim(), steps: draft.map(s => ({ t: s.t.trim(), d: s.d })).filter(s => s.t) };
   data.days = data.repeat === 'days' ? pickedDays() : [];
   if (data.repeat === 'days' && !data.days.length) data.days = [weekdayOf(data.due || today())];
   const old = editId && tasks.find(x => x.id === editId);
@@ -1023,6 +1043,7 @@ el.form.addEventListener('submit', (e) => {
   const t = { id: newId(), done: false, doneAt: '', mins: 0, ...data };
   tasks.unshift(t);
   freshId = t.id;
+  if (canPlan(t)) openRows.add(t.id); // so the study plan button is in view
   query = ''; el.search.value = '';
   if (catFilter !== 'all' && catFilter !== t.cat) catFilter = 'all';
   if (!inView(t)) tab = t.due > today() ? 'upcoming' : 'all';
@@ -1035,7 +1056,8 @@ el.form.addEventListener('submit', (e) => {
   scrollFolderIntoView();
   el.input.focus();
   animate(el.mochi, 'boing');
-  say(pick(LINES.add), 'happy');
+  if (canPlan(t)) say('an exam in ' + daysLeft(t) + ' days! want to plan study days?', 'curious', 5000);
+  else say(pick(LINES.add), 'happy');
 });
 
 el.cancelEdit.addEventListener('click', () => { leaveEditMode(); });
@@ -1049,6 +1071,7 @@ function startEdit(id) {
   el.due.value = t.due;
   el.repeat.value = t.repeat;
   el.time.value = t.time || '';
+  el.exam.checked = !!t.exam;
   el.note.value = t.note || '';
   draft = (t.steps || []).map(s => ({ ...s }));
   renderSteps();
@@ -1108,7 +1131,7 @@ function onListChange(e) {
   let spawned = false;
   if (t.done && t.repeat !== 'none') {
     const next = nextDue(t);
-    const copy = { ...t, id: newId(), done: false, doneAt: '', due: next, mins: 0, steps: (t.steps || []).map(s => ({ ...s, d: false })) };
+    const copy = { ...t, id: newId(), done: false, doneAt: '', due: next, mins: 0, planned: false, steps: (t.steps || []).map(s => ({ ...s, d: false })) };
     tasks.unshift(copy);
     t.nextId = copy.id;
     spawned = true;
@@ -1158,6 +1181,7 @@ function onListClick(e) {
     $('[data-id="' + CSS.escape(id) + '"] .peek', list)?.focus();
     return;
   }
+  if (e.target.closest('[data-plan]')) { planStudy(tasks.find(t => t.id === e.target.closest('.task').dataset.id)); return; }
   if (e.target.closest('.extra')) return;
   const btn = e.target.closest('.act') || (e.target.closest('.tbody') && $('[data-act="edit"]', e.target.closest('.task'))); // tapping the text edits it
   if (!btn) return;
@@ -1764,7 +1788,7 @@ el.importFile.addEventListener('change', () => {
         doneAt: /^\d{4}-\d{2}-\d{2}$/.test(t.doneAt || '') ? t.doneAt : '',
         time: /^\d{2}:\d{2}$/.test(t.time || '') ? t.time : '', note: typeof t.note === 'string' ? t.note.slice(0, 1000) : '',
         steps: (Array.isArray(t.steps) ? t.steps : []).filter(s => s && typeof s.t === 'string' && s.t.trim()).slice(0, 20).map(s => ({ t: s.t.slice(0, 100), d: !!s.d })),
-        repeat: REPEATS.includes(t.repeat) ? t.repeat : 'none', days: (Array.isArray(t.days) ? t.days : []).filter(d => Number.isInteger(d) && d >= 0 && d < 7), dom: Number(t.dom) || 0, mins: Number(t.mins) || 0
+        repeat: REPEATS.includes(t.repeat) ? t.repeat : 'none', days: (Array.isArray(t.days) ? t.days : []).filter(d => Number.isInteger(d) && d >= 0 && d < 7), dom: Number(t.dom) || 0, mins: Number(t.mins) || 0, exam: !!t.exam, planned: !!t.planned
       }));
       const before = snapshot();
       setCats(fileCats); renderCatPicker(); syncQuickChips();
