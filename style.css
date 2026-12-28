@@ -31,6 +31,7 @@
   --stars: 0; --flies: 0; --rainbow: 0.75; --aurora: 0; --lamp: 0;
   --sx: 800px; --sy: 96px;
   --title: #2c4a9e; --title-2: #8a4fc4;
+  --turf: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='150' height='46' viewBox='0 0 150 46'%3E%3Cpath d='M0 0H150V20C146 30 141 32 137 22C133 40 125 42 121 23C117 34 110 35 106 22C101 45 92 45 88 23C84 32 78 32 74 21C69 38 60 40 56 22C52 33 45 34 41 21C36 46 27 45 23 22C18 34 11 34 8 22C5 28 2 26 0 20Z'/%3E%3C/svg%3E") 0 0 / 150px 46px repeat-x;
   color-scheme: light;
 }
 :root[data-time="dawn"] {
@@ -143,7 +144,7 @@ h1 { width: fit-content; margin-inline: auto; padding: 0 0.06em 0.08em; font-wei
 /* pebbles, very faint */
 .underground::before { content: ""; position: absolute; inset: 60px 0 0; pointer-events: none; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='420' height='520'%3E%3Cg fill='%23ffeccf' opacity='.1'%3E%3Cellipse cx='46' cy='60' rx='15' ry='10'/%3E%3Cellipse cx='330' cy='120' rx='20' ry='13'/%3E%3Cellipse cx='180' cy='230' rx='11' ry='8'/%3E%3Cellipse cx='392' cy='330' rx='13' ry='9'/%3E%3Cellipse cx='80' cy='400' rx='22' ry='14'/%3E%3Cellipse cx='262' cy='462' rx='14' ry='9'/%3E%3Ccircle cx='210' cy='70' r='4'/%3E%3Ccircle cx='30' cy='240' r='3'/%3E%3Ccircle cx='300' cy='290' r='4'/%3E%3Ccircle cx='150' cy='330' r='3'/%3E%3Ccircle cx='370' cy='210' r='3'/%3E%3Ccircle cx='190' cy='420' r='4'/%3E%3C/g%3E%3Cg fill='%231c0d06' opacity='.13'%3E%3Cellipse cx='120' cy='130' rx='17' ry='11'/%3E%3Cellipse cx='258' cy='180' rx='9' ry='6'/%3E%3Cellipse cx='20' cy='320' rx='12' ry='8'/%3E%3Cellipse cx='340' cy='410' rx='17' ry='11'/%3E%3Ccircle cx='90' cy='28' r='4'/%3E%3Ccircle cx='280' cy='40' r='3'/%3E%3Ccircle cx='400' cy='490' r='4'/%3E%3C/g%3E%3C/svg%3E"); }
 /* the turf hangs over the edge of the soil */
-.underground::after { content: ""; position: absolute; inset: -1px 0 auto; height: 46px; pointer-events: none; background: linear-gradient(180deg, var(--grass) 35%, color-mix(in srgb, var(--grass), #3d7a45 42%)); -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='150' height='46' viewBox='0 0 150 46'%3E%3Cpath d='M0 0H150V20C146 30 141 32 137 22C133 40 125 42 121 23C117 34 110 35 106 22C101 45 92 45 88 23C84 32 78 32 74 21C69 38 60 40 56 22C52 33 45 34 41 21C36 46 27 45 23 22C18 34 11 34 8 22C5 28 2 26 0 20Z'/%3E%3C/svg%3E") 0 0 / 150px 46px repeat-x; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='150' height='46' viewBox='0 0 150 46'%3E%3Cpath d='M0 0H150V20C146 30 141 32 137 22C133 40 125 42 121 23C117 34 110 35 106 22C101 45 92 45 88 23C84 32 78 32 74 21C69 38 60 40 56 22C52 33 45 34 41 21C36 46 27 45 23 22C18 34 11 34 8 22C5 28 2 26 0 20Z'/%3E%3C/svg%3E") 0 0 / 150px 46px repeat-x; }
+.underground::after { content: ""; position: absolute; inset: -1px 0 auto; height: 46px; pointer-events: none; background: linear-gradient(180deg, var(--grass) 35%, color-mix(in srgb, var(--grass), #3d7a45 42%)); -webkit-mask: var(--turf); mask: var(--turf); }
 .buried { position: absolute; width: 96px; pointer-events: none; display: none; }
 .buried.left { left: calc(50% - 664px); top: 30%; } .buried.right { left: calc(50% + 572px); top: 52%; }
 @media (min-width: 1340px) { .buried { display: block; } }
@@ -304,6 +305,27 @@ select { -webkit-appearance: none; appearance: none; padding-right: 36px; text-o
 .toast { position: fixed; z-index: 90; left: 50%; bottom: calc(24px + env(safe-area-inset-bottom, 0px)); translate: -50% 0; display: flex; align-items: center; gap: 8px; width: max-content; max-width: calc(100vw - 32px); padding: 4px 6px 4px 20px; background: #2b1a14; color: #f9e8d2; border-radius: 999px; box-shadow: 0 16px 30px -12px rgba(0, 0, 0, 0.6); animation: rise 260ms var(--ease); } .toast button { min-height: 44px; padding: 0 16px; background: none; border: 0; color: #ffdf85; font-weight: 700; }
 .bit { position: fixed; z-index: 95; width: 9px; height: 9px; border-radius: 3px; pointer-events: none; }
 .dock { display: none; }
+
+/* the opening, about three seconds */
+.intro { display: none; } [data-intro="on"] .intro { display: block; } [data-intro="on"] { overflow: hidden; }
+.intro { position: fixed; inset: 0; z-index: 100; overflow: hidden; cursor: pointer; }
+.intro-sky { position: absolute; inset: 0 0 36%; background: linear-gradient(180deg, var(--sky-1), var(--sky-2) 58%, var(--sky-3)); animation: part-up 800ms 2500ms cubic-bezier(0.7, 0, 0.3, 1) both; }
+.intro-sky p { position: absolute; inset: 24% 16px auto; text-align: center; color: var(--title); font: 800 clamp(2.5rem, 9vw, 5.5rem)/1.05 var(--f-display); animation: intro-title 600ms 1550ms var(--spring) both; }
+.intro-ground { position: absolute; inset: 0; animation: part-down 800ms 2500ms cubic-bezier(0.7, 0, 0.3, 1) both; }
+.intro-soil { position: absolute; inset: 64% 0 0; background: linear-gradient(180deg, var(--soil-1), var(--soil-3)); }
+.intro-soil::after { content: ""; position: absolute; inset: -1px 0 auto; height: 46px; background: linear-gradient(180deg, var(--grass) 35%, color-mix(in srgb, var(--grass), #3d7a45 42%)); -webkit-mask: var(--turf); mask: var(--turf); }
+.intro-seed { position: absolute; left: 50%; top: 64%; width: 26px; margin-left: -13px; animation: intro-seed 520ms 150ms cubic-bezier(0.5, 0, 0.9, 0.6) both; }
+.intro-mochi { position: absolute; left: 50%; bottom: 36%; width: clamp(150px, 24vh, 230px); margin-left: calc(clamp(150px, 24vh, 230px) / -2); transform-origin: 50% 100%; animation: intro-mochi 1700ms 650ms both; }
+.intro .link-btn { position: absolute; left: 50%; bottom: calc(18px + env(safe-area-inset-bottom, 0px)); translate: -50% 0; padding: 0 20px; color: var(--on-soil); }
+@keyframes intro-seed { from { transform: translateY(-70vh) rotate(-160deg); } to { transform: translateY(0); } }
+@keyframes intro-mochi {
+  0% { transform: translateY(104%); } 18% { transform: translateY(80%); } 28% { transform: translateY(80%) rotate(-7deg); } 38% { transform: translateY(80%) rotate(6deg); }
+  46% { transform: translateY(84%); animation-timing-function: cubic-bezier(0.2, 0.8, 0.4, 1); }
+  64% { transform: translateY(-20%) scale(0.94, 1.08); animation-timing-function: ease-in; }
+  78% { transform: translateY(15%) scale(1.1, 0.88); } 90% { transform: translateY(11%) scale(0.98, 1.03); } 100% { transform: translateY(13%); }
+}
+@keyframes intro-title { from { opacity: 0; transform: translateY(26px) scale(0.86); } }
+@keyframes part-up { to { transform: translateY(-101%); } } @keyframes part-down { to { transform: translateY(100%); } }
 
 @media (hover: hover) and (pointer: fine) {
   .acts { opacity: 0; transition: opacity 140ms; } .task:is(:hover, :focus-within) .acts { opacity: 1; }

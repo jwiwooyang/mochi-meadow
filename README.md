@@ -3,6 +3,7 @@
 A cozy, illustrated task planner built with plain HTML, CSS and JavaScript (no build step, no dependencies). All the artwork is SVG and CSS in soft gradients.
 
 ## Features
+- A short opening: a seed drops, a leaf sprouts and Mochi pops out (tap or press a key to skip; it plays once per visit)
 - Add, edit, complete and delete tasks with categories, priority, due dates and repeats (daily or weekly)
 - Tasks grouped into Overdue, Today and Anytime, with one-tap "Move all to today", search and category filters
 - Tap Mochi to hear which task to do next

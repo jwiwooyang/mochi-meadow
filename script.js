@@ -1338,6 +1338,30 @@ document.addEventListener('keydown', (e) => {
   e.preventDefault(); setView('tasks'); box.focus();
 });
 
+// ---------- opening ----------
+function playOpening(then) {
+  const intro = $('#intro');
+  let over = false;
+  const finish = () => {
+    if (over) return;
+    over = true;
+    intro.remove();
+    delete document.documentElement.dataset.intro;
+    document.removeEventListener('keydown', skip, true);
+    then();
+  };
+  const skip = (e) => { // jump straight to the part where the meadow opens
+    if (e.type === 'keydown') e.preventDefault();
+    intro.getAnimations({ subtree: true }).forEach(a => { if (a.currentTime < 2500) a.currentTime = 2500; });
+  };
+  if (document.documentElement.dataset.intro !== 'on') { finish(); return; }
+  try { sessionStorage.setItem('mochi-meadow-opened', '1'); } catch (e) { /* plays again next time */ }
+  intro.addEventListener('click', skip);
+  document.addEventListener('keydown', skip, true);
+  $('.intro-ground').addEventListener('animationend', (e) => { if (e.target.matches('.intro-ground')) finish(); });
+  setTimeout(finish, 4500); // never leave the page covered
+}
+
 // ---------- go ----------
 applySky();
 el.due.value = today();
@@ -1348,4 +1372,5 @@ restMood();
 scrollFolderIntoView();
 restoreTimer();
 writeStore();
+playOpening(() => {});
 })();

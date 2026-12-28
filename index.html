@@ -13,12 +13,34 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&family=Quicksand:wght@500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="style.css">
+  <script>
+    // before the first paint: pick the sky for Philippine time, and decide whether to play the opening
+    (() => {
+      const root = document.documentElement, ph = new Date(Date.now() + 8 * 36e5), t = ph.getUTCHours() + ph.getUTCMinutes() / 60;
+      root.dataset.time = t < 3 || t >= 19.5 ? 'night' : t < 7 ? 'dawn' : t < 16.5 ? 'day' : 'dusk';
+      let seen = false;
+      try { seen = sessionStorage.getItem('mochi-meadow-opened'); } catch (e) { /* plays every time */ }
+      if (!seen && !matchMedia('(prefers-reduced-motion: reduce)').matches) root.dataset.intro = 'on';
+    })();
+  </script>
 </head>
 <body>
+
+  <!-- opening: a seed drops, a leaf sprouts, Mochi pops out, then the sky and soil part -->
+  <div class="intro" id="intro">
+    <div class="intro-sky"><p>Mochi’s Meadow</p></div>
+    <div class="intro-ground">
+      <svg class="intro-seed" viewBox="-12 -16 24 32" aria-hidden="true"><path d="M0 -14C9 -6 10 4 0 14C-10 4 -9 -6 0 -14Z" fill="url(#f-gold)"/></svg>
+      <svg class="intro-mochi" viewBox="0 0 120 110" aria-hidden="true"><use href="#mochi-art"/></svg>
+      <div class="intro-soil"></div>
+      <button type="button" class="link-btn" id="introSkip">Skip</button>
+    </div>
+  </div>
 
   <!-- icon set: one consistent rounded line style, colored by the surrounding text color -->
   <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
     <defs><linearGradient id="f-pink" x1="0" y1="0" x2="1" y2="1"><stop offset="0.0" style="stop-color:#ffffff"/><stop offset="1.0" style="stop-color:#ff9fb4"/></linearGradient><linearGradient id="f-hot" x1="1" y1="0" x2="0" y2="1"><stop offset="0.0" style="stop-color:#ff86a2"/><stop offset="1.0" style="stop-color:#ffd3dc"/></linearGradient><linearGradient id="f-blue" x1="0" y1="0" x2="0" y2="1"><stop offset="0.0" style="stop-color:#ece4ff"/><stop offset="1.0" style="stop-color:#a48cf0"/></linearGradient><linearGradient id="f-gold" x1="0" y1="0" x2="0" y2="1"><stop offset="0.0" style="stop-color:#fff1c2"/><stop offset="1.0" style="stop-color:#ffb43d"/></linearGradient><linearGradient id="f-leaf" x1="0" y1="0" x2="0" y2="1"><stop offset="0.0" style="stop-color:#c8f2b4"/><stop offset="1.0" style="stop-color:#4fae86"/></linearGradient><radialGradient id="f-mochi" cx=".34" cy=".22" r=".95"><stop offset="0.0" style="stop-color:#fff3f5"/><stop offset="0.33" style="stop-color:#ffc9d5"/><stop offset="0.67" style="stop-color:#ff9fb8"/><stop offset="1.0" style="stop-color:#e08fcf"/></radialGradient><linearGradient id="h-a" x1="0" y1="0" x2="1" y2="1"><stop offset="0.0" style="stop-color:#ffe3b8"/><stop offset="1.0" style="stop-color:#ff9f5e"/></linearGradient><linearGradient id="h-b" x1="0" y1="0" x2="1" y2="1"><stop offset="0.0" style="stop-color:#d9ccff"/><stop offset="1.0" style="stop-color:#8a68e6"/></linearGradient><linearGradient id="h-c" x1="0" y1="0" x2="1" y2="1"><stop offset="0.0" style="stop-color:#bdf3d2"/><stop offset="1.0" style="stop-color:#3fae7e"/></linearGradient><linearGradient id="h-d" x1="0" y1="0" x2="1" y2="1"><stop offset="0.0" style="stop-color:#c5e6ff"/><stop offset="1.0" style="stop-color:#4d8fe6"/></linearGradient><linearGradient id="h-e" x1="0" y1="0" x2="1" y2="1"><stop offset="0.0" style="stop-color:#fff0b0"/><stop offset="1.0" style="stop-color:#f5b32e"/></linearGradient><linearGradient id="h-f" x1="0" y1="0" x2="1" y2="1"><stop offset="0.0" style="stop-color:#ffd3dc"/><stop offset="1.0" style="stop-color:#f2718f"/></linearGradient></defs>
+    <symbol id="mochi-art" viewBox="0 0 120 110"><path fill="url(#m-body)" d="M16 70c0-28 19-50 44-50s44 22 44 50c0 18-15 30-44 30S16 88 16 70z"/><ellipse cx="38" cy="46" rx="8" ry="5" transform="rotate(-30 38 46)" fill="#fff" opacity=".9"/><path fill="url(#m-leaf)" d="M60 22C57 11 63 2 75 0C75 11 71 19 60 22ZM60 22C58 13 51 9 43 10C45 18 51 23 60 22Z"/><g fill="#3b2a2a"><ellipse cx="44" cy="66" rx="5" ry="6.5"/><ellipse cx="76" cy="66" rx="5" ry="6.5"/></g><g fill="#fff"><circle cx="42.4" cy="63.4" r="1.9"/><circle cx="74.4" cy="63.4" r="1.9"/></g><circle cx="32" cy="76" r="9" fill="url(#m-blush)"/><circle cx="88" cy="76" r="9" fill="url(#m-blush)"/><path d="M52 76q8 12 16 0z" fill="#ff8fa6" stroke="#3b2a2a" stroke-width="3" stroke-linejoin="round"/></symbol>
     <symbol id="i-down" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></symbol>
     <symbol id="i-drop" viewBox="0 0 24 24"><path d="M12 3.500c3.500 4.200 6 7 6 10.500a6 6 0 0 1-12 0c0-3.500 2.500-6.300 6-10.500z"/></symbol>
     <symbol id="i-wind" viewBox="0 0 24 24"><path d="M3 9h11a3 3 0 1 0-3-3M3 13h15a3 3 0 1 1-3 3M3 17h7a2.200 2.200 0 1 1-2.200 2.200"/></symbol>
