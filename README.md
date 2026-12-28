@@ -5,7 +5,7 @@ A cozy, illustrated task planner built with plain HTML, CSS and JavaScript (no b
 ## Features
 - Installs like an app and works offline
 - A short opening: a seed drops, a leaf sprouts and Mochi pops out (tap or press a key to skip; it plays once per visit)
-- A guide that points at each part of the page. It opens on your first visit, and "How to use" at the top opens it again
+- A guide that points at each part of the page and lets you play with Mochi. It opens on your first visit, and "How to use" at the top opens it again
 - Add, edit, complete and delete tasks with categories, priority, due dates and repeats (daily or weekly)
 - Tasks grouped into Overdue, Today and Anytime, with one-tap "Move all to today", search and category filters
 - Play with Mochi: tap her for a task idea, pet her, hold to pick her up, or tap her many times. She has 14 emotes and also reacts to typing, overdue tasks, finishing your day and being left alone

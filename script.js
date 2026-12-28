@@ -170,7 +170,9 @@ function say(text, mood, hold = 2800) {
   clearTimeout(talkTimer);
   talkTimer = setTimeout(restMood, hold);
 }
+let meeting = false; // the guide is introducing her
 function restMood() {
+  if (meeting && !hand.held) { setMood('happy'); setBubble('hi, i am Mochi! play with me?'); return; }
   if (asleep || hand.held) return;
   if (timer.running) { setMood('focus'); setBubble('shh… studying with you.'); return; }
   const td = today();
@@ -224,6 +226,7 @@ function nextUp() {
 function poke() {
   const now = Date.now();
   taps = taps.filter(t => now - t < 2200).concat(now);
+  played(taps.length >= 5 ? 'dizzy' : 'tap');
   if (taps.length >= 5) { taps = []; animate(el.mochi, 'wiggle'); say(pick(LINES.dizzy), 'dizzy', 2600); return; }
   animate(el.mochi, 'wiggle');
   const next = nextUp();
@@ -252,6 +255,7 @@ function stroke(x) {
   hand.lastX = x;
   if (hand.turns >= 3) {
     hand.turns = 1;
+    played('pet');
     if (now - lovedAt > 2400) say(pick(LINES.pet), 'love', 2600);
     lovedAt = now;
     puff('heart', 3);
@@ -260,6 +264,7 @@ function stroke(x) {
 function pickUp(id) {
   hand.held = hand.swallow = true;
   hand.shaken = 0;
+  played('lift');
   try { el.mochi.setPointerCapture(id); } catch (e) { /* already let go */ }
   el.mochi.classList.add('held');
   say(pick(LINES.held), 'surprised', 60000);
@@ -281,7 +286,7 @@ el.mochi.addEventListener('pointerdown', (e) => {
   if (e.button) return;
   Object.assign(hand, { down: true, moved: 0, swallow: false, x: e.clientX, y: e.clientY });
   clearTimeout(hand.hold);
-  hand.hold = setTimeout(() => { if (hand.down && !timer.running) pickUp(e.pointerId); }, 380);
+  hand.hold = setTimeout(() => { if (hand.down && (!timer.running || meeting)) pickUp(e.pointerId); }, 380);
 });
 el.mochi.addEventListener('pointermove', (e) => {
   if (hand.held) {
@@ -294,7 +299,7 @@ el.mochi.addEventListener('pointermove', (e) => {
     hand.moved = Math.max(hand.moved, Math.hypot(e.clientX - hand.x, e.clientY - hand.y));
     if (hand.moved > 10) { hand.swallow = true; clearTimeout(hand.hold); }
   }
-  if (!timer.running) stroke(e.clientX);
+  if (!timer.running || meeting) stroke(e.clientX);
 });
 ['pointerup', 'pointercancel'].forEach(n => window.addEventListener(n, () => {
   hand.down = false;
@@ -342,7 +347,7 @@ function stirred() {
 ['pointermove', 'pointerdown', 'keydown', 'scroll'].forEach(n => window.addEventListener(n, stirred, { passive: true, capture: true }));
 setInterval(() => {
   if (asleep) { puff('zzz', 1); return; }
-  if (Date.now() - activeAt < NAP_AFTER || timer.running || hand.held) return;
+  if (Date.now() - activeAt < NAP_AFTER || timer.running || hand.held || meeting) return;
   asleep = true;
   clearTimeout(talkTimer);
   setMood('sleepy');
@@ -1523,7 +1528,7 @@ document.addEventListener('keydown', (e) => {
 // ---------- how to use ----------
 const GUIDE = [
   { title: 'Welcome to Mochi’s Meadow', text: 'A cozy place to keep your tasks. Here is a quick look around.' },
-  { view: 'tasks', at: () => el.mochi, title: 'This is Mochi', text: 'Tap her for a task idea. Pet her from side to side, hold to pick her up, or tap her a lot and see what she does.' },
+  { view: 'tasks', meet: true, at: () => el.mochi, title: 'This is Mochi', text: 'She gives you task ideas and keeps you company. Go on, try these on her:' },
   { view: 'tasks', at: () => el.form, title: 'Add a task', text: 'Type it, pick a day, then press Add. Open the menu beside the days to set a category, priority or repeat.' },
   { view: 'tasks', at: () => $('.task', el.list) || el.tabs, title: 'Finish or change it', text: 'Tap the circle when it is done. Tap the words to edit or delete.' },
   { view: 'calendar', padY: 2, at: () => el.days, title: 'See your days', text: 'Tap a day to see its tasks or add one. Each dot is a task, and a red number means something is overdue.' },
@@ -1534,8 +1539,31 @@ const GUIDE = [
 const GUIDE_KEY = 'mochi-meadow-guide';
 const guide = $('#guide'), spot = $('#spot'), guideCard = $('#guideCard');
 let step = 0;
+// the page behind the guide cannot be touched, so Mochi and her bubble step into the guide, in the same spot
+const mochiWrap = $('.mochi-wrap'), mochiHome = mochiWrap.parentNode, stage = $('#guideStage');
+function meet(on) {
+  if (on === meeting) return;
+  meeting = on;
+  if (hand.held) putDown();
+  $('#tries').hidden = !on;
+  guideCard.classList.toggle('meeting', on);
+  if (on) $$('#tries li').forEach(li => { li.className = ''; li.removeAttribute('aria-label'); });
+  (on ? stage : mochiHome).appendChild(mochiWrap);
+  clearTimeout(talkTimer);
+  asleep = false;
+  restMood();
+}
+function played(what) { // checks off the list in the guide
+  if (!meeting) return;
+  const li = $('#tries [data-try="' + what + '"]');
+  if (li.className) return;
+  li.className = 'did';
+  li.setAttribute('aria-label', li.textContent + ', done');
+  if (!$('#tries li:not(.did)')) setTimeout(() => { if (meeting && !hand.held) { say('we are best friends now!', 'love', 4000); puff('heart', 5); } }, 1700);
+}
 function showStep(n) {
   step = n;
+  meet(!!GUIDE[n].meet);
   const s = GUIDE[n];
   $('#guideTitle').textContent = s.title;
   $('#guideText').textContent = s.text;
@@ -1550,16 +1578,22 @@ function placeStep(scroll) {
   const s = GUIDE[step], W = document.documentElement.clientWidth, H = window.innerHeight;
   const cw = guideCard.offsetWidth, ch = guideCard.offsetHeight, short = H <= 500, gap = short ? 20 : 40, pad = 10; // the gap leaves room for Mochi on top of the card
   spot.classList.toggle('none', !s.at);
-  $('.guide-mochi').style.display = step === 1 ? 'none' : ''; // the real one is right there
+  $('.guide-mochi').style.display = s.meet ? 'none' : ''; // the real one is right there
   if (!s.at) {
     Object.assign(spot.style, { left: W / 2 + 'px', top: H / 2 + 'px', width: 0, height: 0 });
     Object.assign(guideCard.style, { left: (W - cw) / 2 + 'px', top: (H - ch) / 2 + 'px' });
     return;
   }
   const node = s.at();
+  const seat = () => {
+    const h = mochiHome.getBoundingClientRect();
+    Object.assign(stage.style, { left: h.left + 'px', top: h.top + 'px', width: h.width + 'px', height: h.height + 'px' });
+  };
+  seat();
   let r = node.getBoundingClientRect();
   if (scroll) {
     window.scrollBy(0, r.top - Math.max(20, (H - r.height - ch - gap) / 2));
+    seat();
     r = node.getBoundingClientRect();
   }
   let top = r.bottom + pad + gap - 6;
@@ -1577,6 +1611,7 @@ function openGuide() {
   $('#guideNext').focus({ focusVisible: false });
 }
 guide.addEventListener('close', () => {
+  meet(false);
   try { localStorage.setItem(GUIDE_KEY, 'seen'); } catch (e) { /* it opens again next time */ }
   setView('tasks');
   window.scrollTo(0, 0);

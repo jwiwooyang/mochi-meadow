@@ -441,9 +441,16 @@
   <!-- how to use: points at the real parts of the page, one at a time -->
   <dialog class="guide" id="guide" aria-labelledby="guideTitle">
     <div class="spot" id="spot"></div>
+    <div class="guide-stage" id="guideStage"></div>
     <div class="guide-card" id="guideCard">
       <svg class="guide-mochi" viewBox="0 0 120 110" aria-hidden="true"><use href="#mochi-art"/></svg>
       <div aria-live="polite"><h2 id="guideTitle"></h2><p id="guideText"></p></div>
+      <ul class="tries" id="tries" hidden>
+        <li data-try="tap">Tap her</li>
+        <li data-try="pet">Pet her side to side</li>
+        <li data-try="lift">Hold to pick her up</li>
+        <li data-try="dizzy">Tap her 5 times fast</li>
+      </ul>
       <div class="guide-row">
         <span class="muted" id="guideCount"></span>
         <button type="button" class="link-btn" id="guideSkip">Skip</button>
