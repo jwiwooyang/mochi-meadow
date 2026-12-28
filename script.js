@@ -814,7 +814,6 @@ el.clearDone.addEventListener('click', () => { const before = snapshot(); tasks 
 el.clearExamples.addEventListener('click', () => {
   const before = snapshot();
   tasks = tasks.filter(t => !t.id.startsWith('ex-'));
-  focus = {};
   persistAndRender();
   say('fresh start! the meadow is yours.', 'happy');
   showUndo('Example tasks removed', before);
