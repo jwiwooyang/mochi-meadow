@@ -15,6 +15,7 @@ A cozy, illustrated task planner built with plain HTML, CSS and JavaScript (no b
 - Focus: drag a seed deeper into the soil to set 5 to 60 minutes, then watch it grow up to the grass and bloom when time is up (full-screen timer with watering, a breathing guide, rain or wave sounds, and an optional desktop alert). A chime plays when it ends. Finished flowers stay in the day's garden
 - Undo for deleting and sweeping tasks
 - The page is a slice of the meadow: sky and grass on top, then soil that gets browner and darker as you scroll
+- Steps, notes with links, and an optional time on any task
 - Your own categories: rename, recolor, add or delete them (up to 12)
 - Tap a task to edit or delete it
 - Streaks, a weekly chart, a "Coming up" list and a category balance view
@@ -22,7 +23,7 @@ A cozy, illustrated task planner built with plain HTML, CSS and JavaScript (no b
 - Tasks save automatically in your browser (localStorage), with Export and Import backup buttons
 
 ## How to use
-1. **Add a task:** type it, pick a day, then press Add. The menu beside the days sets the category, priority and repeat.
+1. **Add a task:** type it, pick a day, then press Add. The menu beside the days sets the category, time, steps, notes, priority and repeat.
 2. **Finish or change it:** tap the circle when it is done. Tap the words to edit or delete.
 3. **Calendar:** tap a day to see its tasks or add one. A red number means something is overdue.
 4. **Focus:** drag the seed deeper for a longer session, then press Start.

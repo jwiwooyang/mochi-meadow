@@ -51,7 +51,7 @@ const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 
 // ---------- elements ----------
 const el = {
-  form: $('#taskForm'), input: $('#taskInput'), due: $('#dueInput'), repeat: $('#repeatInput'),
+  form: $('#taskForm'), input: $('#taskInput'), due: $('#dueInput'), time: $('#timeInput'), note: $('#noteInput'), repeat: $('#repeatInput'),
   catPicker: $('#catPicker'), addLabel: $('#addLabel'), cancelEdit: $('#cancelEdit'), composerTitle: $('#composerTitle'), skyBtn: $('#skyBtn'), skyIcon: $('#skyIcon'), skyText: $('#skyText'),
   list: $('#taskList'), empty: $('#empty'), emptyText: $('#emptyText'),
   tabs: $('#tabs'), pill: $('#pill'), catFilter: $('#catFilter'), sort: $('#sortInput'),
@@ -105,7 +105,7 @@ function seed() {
     mk(4, 'Send the draft to the team', 'work', 3, 1),
     mk(5, 'Pay the internet bill', 'money', 2, 3),
     mk(6, 'Sunday reset: tidy the desk', 'care', 1, 5, { repeat: 'weekly' }),
-    mk(7, 'Submit the scholarship form', 'study', 3, 9),
+    mk(7, 'Submit the scholarship form', 'study', 3, 9, { time: '17:00', note: 'Bring two ID photos.', steps: [{ t: 'Fill in the form', d: true }, { t: 'Ask for a recommendation', d: false }, { t: 'Print and sign', d: false }] }),
     mk(8, 'Return the library book', 'life', 2, -2),
     mk(9, 'Pick a cozy playlist', 'care', 1, -1, { done: true, doneAt: addDays(td, -1) }),
     mk(10, 'Plan the week', 'work', 2, -2, { done: true, doneAt: addDays(td, -2) })
@@ -414,6 +414,10 @@ function streakDays() {
   while (set.has(d)) { n++; d = addDays(d, -1); }
   return n;
 }
+const timeLabel = (s) => { const [h, m] = s.split(':').map(Number); return clockLabel(h, m); };
+const nowTime = () => { const n = manilaNow(); return pad(n.h) + ':' + pad(n.m); };
+const timePassed = (t) => !t.done && t.time && t.due === today() && t.time < nowTime();
+const byWhen = (a, b) => (a.due || '9999').localeCompare(b.due || '9999') || (a.time || '99').localeCompare(b.time || '99');
 function dueInfo(t) {
   if (!t.due) return null;
   const diff = daysBetween(today(), t.due);
@@ -435,13 +439,12 @@ function inView(t) {
   return true;
 }
 function visibleTasks() {
-  const list = tasks.filter(t => (query ? t.text.toLowerCase().includes(query) : inView(t)) && (catFilter === 'all' || t.cat === catFilter));
-  const byDate = (a, b) => (a.due || '9999').localeCompare(b.due || '9999');
+  const list = tasks.filter(t => (query ? [t.text, t.note || '', ...(t.steps || []).map(s => s.t)].join(' ').toLowerCase().includes(query) : inView(t)) && (catFilter === 'all' || t.cat === catFilter));
   list.sort((a, b) => {
     if (a.done !== b.done) return a.done ? 1 : -1;
     if (tab === 'done' && !query) return (b.doneAt || '').localeCompare(a.doneAt || '');
-    if (sort === 'priority') return (b.pri - a.pri) || byDate(a, b);
-    return byDate(a, b) || (b.pri - a.pri);
+    if (sort === 'priority') return (b.pri - a.pri) || byWhen(a, b);
+    return byWhen(a, b) || (b.pri - a.pri);
   });
   return list;
 }
@@ -564,15 +567,48 @@ function buildTask(t) {
     meta.appendChild(sp);
   };
   // only say what the group heading and the colored checkbox do not
-  if (info && info.cls !== 'today') addTag(esc(info.label), info.cls);
+  if (info && info.cls !== 'today') addTag(esc(info.label) + (t.time && !t.done ? ', ' + timeLabel(t.time) : ''), info.cls);
+  else if (t.time && !t.done) addTag(timeLabel(t.time), timePassed(t) ? 'late' : '');
   if (t.pri === 3) addTag('urgent', 'p3');
   addTag(esc(CATS[t.cat].n), '');
   if (t.repeat !== 'none') addTag(t.repeat, '');
   if (t.mins) addTag(t.mins + ' min focused', '');
+  addExtra(li, t);
   $('[data-act="focus"]', li)?.setAttribute('aria-label', 'Focus on "' + t.text + '"');
   $('[data-act="edit"]', li).setAttribute('aria-label', 'Edit "' + t.text + '"');
   $('[data-act="del"]', li).setAttribute('aria-label', 'Delete "' + t.text + '"');
   return li;
+}
+
+// steps and notes: one line of text that opens them under the task
+const openRows = new Set();
+function peekText(t) {
+  const s = t.steps || [], n = s.filter(x => x.d).length;
+  return [s.length ? n + ' of ' + s.length + (s.length === 1 ? ' step' : ' steps') : '', t.note ? (/https?:\/\//.test(t.note) ? 'note with link' : 'note') : ''].filter(Boolean).join(', ');
+}
+function addExtra(li, t) {
+  if (!peekText(t)) return;
+  const open = openRows.has(t.id), body = $('.tbody', li);
+  li.classList.toggle('open', open);
+  body.insertAdjacentHTML('beforeend', '<button type="button" class="peek" aria-expanded="' + open + '">' + peekText(t) + '</button>');
+  if (!open) return;
+  const box = document.createElement('div');
+  box.className = 'extra';
+  if ((t.steps || []).length) {
+    box.innerHTML = '<ul class="steps-list">' + t.steps.map((s, i) => '<li><label class="step"><input type="checkbox" data-step="' + i + '"' + (s.d ? ' checked' : '') + '><span>' + esc(s.t) + '</span></label></li>').join('') + '</ul>';
+  }
+  if (t.note) {
+    const p = document.createElement('p');
+    p.className = 'note';
+    t.note.split(/(https?:\/\/[^\s<>"]*[^\s<>".,;:!?)])/).forEach((part, i) => {
+      if (i % 2 === 0) { p.append(part); return; }
+      const a = document.createElement('a');
+      a.href = part; a.target = '_blank'; a.rel = 'noopener noreferrer'; a.textContent = part;
+      p.append(a);
+    });
+    box.appendChild(p);
+  }
+  body.appendChild(box);
 }
 
 // Group the list so late things stand apart from today's.
@@ -666,7 +702,7 @@ function renderPanels() {
   const td = today();
   const open = tasks.filter(isOpen);
   const ahead = open.filter(t => t.due && t.due > td)
-    .sort((a, b) => a.due.localeCompare(b.due) || (b.pri - a.pri)).slice(0, 5);
+    .sort((a, b) => byWhen(a, b) || (b.pri - a.pri)).slice(0, 5);
   el.upsEmpty.hidden = ahead.length > 0;
   el.ups.replaceChildren(...ahead.map(t => {
     const li = document.createElement('li');
@@ -703,7 +739,7 @@ function dlgTasks() {
   const { type, key: k } = dlgState;
   const match = (d) => d && (type === 'day' ? d === k : d.startsWith(k));
   const list = tasks.filter(t => match(t.due) || (t.done && match(t.doneAt)));
-  list.sort((a, b) => (a.done - b.done) || (a.due || '').localeCompare(b.due || '') || (b.pri - a.pri));
+  list.sort((a, b) => (a.done - b.done) || byWhen(a, b) || (b.pri - a.pri));
   return list;
 }
 function renderDialog() {
@@ -839,6 +875,25 @@ function syncQuickChips() {
     + (d ? ', ' + MONTHS[d.getMonth()].slice(0, 3) + ' ' + d.getDate() : '')
     + (el.repeat.value !== 'none' ? ', ' + el.repeat.value : '');
 }
+// ----- steps in the form -----
+let draft = [];
+function renderSteps(focusAt = -1) {
+  $('#stepEdit').innerHTML = draft.map((s, i) => '<li><input type="text" maxlength="100" data-i="' + i + '" aria-label="Step ' + (i + 1) + '" placeholder="Step ' + (i + 1) + '" value="' + esc(s.t) + '"><button type="button" class="icon-btn" data-i="' + i + '" aria-label="Remove step ' + (i + 1) + '">' + ic('i-x') + '</button></li>').join('');
+  $('#addStep').hidden = draft.length >= 20;
+  if (focusAt >= 0) $('input[data-i="' + focusAt + '"]', $('#stepEdit'))?.focus();
+}
+$('#addStep').addEventListener('click', () => { draft.push({ t: '', d: false }); renderSteps(draft.length - 1); });
+$('#stepEdit').addEventListener('input', (e) => { draft[e.target.dataset.i].t = e.target.value; });
+$('#stepEdit').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) { draft.splice(b.dataset.i, 1); renderSteps(); $('#addStep').focus(); } });
+$('#stepEdit').addEventListener('keydown', (e) => { // Enter goes to the next step instead of saving the task
+  if (e.key !== 'Enter' || !e.target.matches('input')) return;
+  e.preventDefault();
+  const i = Number(e.target.dataset.i);
+  if (!e.target.value.trim()) return;
+  if (i === draft.length - 1 && draft.length < 20) draft.push({ t: '', d: false });
+  renderSteps(Math.min(i + 1, draft.length - 1));
+});
+function clearExtras() { el.time.value = ''; el.note.value = ''; draft = []; renderSteps(); }
 $$('[data-quick]').forEach(b => b.addEventListener('click', () => {
   el.due.value = b.dataset.quick === 'none' ? '' : addDays(today(), Number(b.dataset.quick));
   syncQuickChips();
@@ -866,6 +921,7 @@ function leaveEditMode() {
   $('#deleteTask').hidden = true;
   el.input.value = '';
   el.repeat.value = 'none';
+  clearExtras();
   pickCat(firstCat());
   el.form.elements.pri.value = '2';
   el.due.value = today();
@@ -877,7 +933,8 @@ el.form.addEventListener('submit', (e) => {
   e.preventDefault();
   const text = el.input.value.trim();
   if (!text) { animate(el.form, 'shake'); el.input.focus(); return; }
-  const data = { text, cat: radio('cat') || firstCat(), pri: Number(radio('pri')) || 2, due: el.due.value || '', repeat: el.repeat.value };
+  const data = { text, cat: radio('cat') || firstCat(), pri: Number(radio('pri')) || 2, due: el.due.value || (el.time.value ? today() : ''), repeat: el.repeat.value,
+    time: el.time.value, note: el.note.value.trim(), steps: draft.map(s => ({ t: s.t.trim(), d: s.d })).filter(s => s.t) };
 
   if (editId) {
     const t = tasks.find(x => x.id === editId);
@@ -899,6 +956,7 @@ el.form.addEventListener('submit', (e) => {
   jumpToMonthOf(t.due);
   el.input.value = '';
   el.repeat.value = 'none';
+  clearExtras();
   syncQuickChips();
   persistAndRender();
   scrollFolderIntoView();
@@ -917,6 +975,10 @@ function startEdit(id) {
   el.input.value = t.text;
   el.due.value = t.due;
   el.repeat.value = t.repeat;
+  el.time.value = t.time || '';
+  el.note.value = t.note || '';
+  draft = (t.steps || []).map(s => ({ ...s }));
+  renderSteps();
   pickCat(t.cat);
   const p = el.form.querySelector('input[name="pri"][value="' + t.pri + '"]'); if (p) p.checked = true;
   el.addLabel.textContent = 'Save';
@@ -958,6 +1020,13 @@ function onListChange(e) {
   const li = e.target.closest('.task');
   const t = tasks.find(x => x.id === li.dataset.id);
   if (!t) return;
+  if (e.target.dataset.step) {
+    t.steps[e.target.dataset.step].d = e.target.checked;
+    writeStore();
+    $('.peek', li).textContent = peekText(t);
+    if (!t.done && t.steps.every(s => s.d)) { animate(el.mochi, 'boing'); say('all steps done! tick it off?', 'proud', 3600); }
+    return;
+  }
   const td = today();
   t.done = e.target.checked;
   t.doneAt = t.done ? td : '';
@@ -966,7 +1035,7 @@ function onListChange(e) {
     const step = t.repeat === 'daily' ? 1 : 7;
     let next = addDays(t.due || td, step);
     while (next <= td) next = addDays(next, step);
-    const copy = { ...t, id: newId(), done: false, doneAt: '', due: next, mins: 0 };
+    const copy = { ...t, id: newId(), done: false, doneAt: '', due: next, mins: 0, steps: (t.steps || []).map(s => ({ ...s, d: false })) };
     tasks.unshift(copy);
     t.nextId = copy.id;
     spawned = true;
@@ -1007,6 +1076,16 @@ function onListClick(e) {
     showUndo(late.length + (late.length === 1 ? ' task' : ' tasks') + ' moved to today', before);
     return;
   }
+  const peek = e.target.closest('.peek');
+  if (peek) {
+    const id = peek.closest('.task').dataset.id;
+    if (!openRows.delete(id)) openRows.add(id);
+    const list = e.currentTarget;
+    if (list === el.dlgList) renderDialog(); else renderList();
+    $('[data-id="' + CSS.escape(id) + '"] .peek', list)?.focus();
+    return;
+  }
+  if (e.target.closest('.extra')) return;
   const btn = e.target.closest('.act') || (e.target.closest('.tbody') && $('[data-act="edit"]', e.target.closest('.task'))); // tapping the text edits it
   if (!btn) return;
   const li = btn.closest('.task');
@@ -1524,9 +1603,11 @@ el.skyBtn.addEventListener('click', () => {
   skyMode = SKY_ORDER[(SKY_ORDER.indexOf(skyMode) + 1) % SKY_ORDER.length];
   applySky();
 });
-let lastDay = today();
+let lastDay = today(), passed = 0;
 setInterval(() => {
   applySky();
+  const n = tasks.filter(timePassed).length; // a time just went by, so it turns red
+  if (n !== passed) { passed = n; if (!el.list.contains(document.activeElement)) renderList(); }
   const td = today();
   if (td !== lastDay) { if (!editId && el.due.value === lastDay) { el.due.value = td; syncQuickChips(); } lastDay = td; renderAll(); restMood(); }
 }, 30000);
@@ -1568,6 +1649,8 @@ el.importFile.addEventListener('change', () => {
         pri: [1, 2, 3].includes(Number(t.pri)) ? Number(t.pri) : 2,
         due: /^\d{4}-\d{2}-\d{2}$/.test(t.due || '') ? t.due : '', done: !!t.done,
         doneAt: /^\d{4}-\d{2}-\d{2}$/.test(t.doneAt || '') ? t.doneAt : '',
+        time: /^\d{2}:\d{2}$/.test(t.time || '') ? t.time : '', note: typeof t.note === 'string' ? t.note.slice(0, 1000) : '',
+        steps: (Array.isArray(t.steps) ? t.steps : []).filter(s => s && typeof s.t === 'string' && s.t.trim()).slice(0, 20).map(s => ({ t: s.t.slice(0, 100), d: !!s.d })),
         repeat: ['daily', 'weekly'].includes(t.repeat) ? t.repeat : 'none', mins: Number(t.mins) || 0
       }));
       const before = snapshot();
@@ -1607,7 +1690,7 @@ document.addEventListener('keydown', (e) => {
 const GUIDE = [
   { title: 'Welcome to Mochi’s Meadow', text: 'A cozy place to keep your tasks. Here is a quick look around.' },
   { view: 'tasks', meet: true, at: () => el.mochi, title: 'This is Mochi', text: 'She gives you task ideas and keeps you company. Go on, try these on her:' },
-  { view: 'tasks', at: () => el.form, title: 'Add a task', text: 'Type it, pick a day, then press Add. Open the menu beside the days to set a category, priority or repeat.' },
+  { view: 'tasks', at: () => el.form, title: 'Add a task', text: 'Type it, pick a day, then press Add. Open the menu beside the days for a category, time, steps, notes or repeat.' },
   { view: 'tasks', at: () => $('.task', el.list) || el.tabs, title: 'Finish or change it', text: 'Tap the circle when it is done. Tap the words to edit or delete.' },
   { view: 'calendar', padY: 2, at: () => el.days, title: 'See your days', text: 'Tap a day to see its tasks or add one. Each dot is a task, and a red number means something is overdue.' },
   { view: 'focus', at: () => el.plotBox, title: 'Plant a seed to focus', text: 'Drag the seed deeper for a longer session, then press Start. It blooms when time is up.' },

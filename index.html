@@ -211,10 +211,9 @@
             <div class="details" id="details" hidden>
 
             <div class="field">
-              <label for="dueInput">Due date</label>
-              <div class="row">
-                <input type="date" id="dueInput" class="date">
-                
+              <div class="when">
+                <div class="field"><label for="dueInput">Due date</label><input type="date" id="dueInput"></div>
+                <div class="field"><label for="timeInput">Time (optional)</label><input type="time" id="timeInput"></div>
               </div>
             </div>
 
@@ -241,6 +240,16 @@
                   <option value="weekly">Every week</option>
                 </select>
               </div>
+            </div>
+
+            <fieldset class="field">
+              <legend>Steps</legend>
+              <ul class="step-edit" id="stepEdit"></ul>
+              <button type="button" class="link-btn" id="addStep">Add a step</button>
+            </fieldset>
+            <div class="field">
+              <label for="noteInput">Notes and links</label>
+              <textarea id="noteInput" rows="3" maxlength="1000"></textarea>
             </div>
             </div>
             <div class="edit-row"><button type="button" class="link-btn" id="cancelEdit" hidden>Cancel editing</button><button type="button" class="link-btn" id="deleteTask" hidden>Delete this task</button></div>
