@@ -643,6 +643,8 @@ function leaveEditMode() {
   $('#deleteTask').hidden = true;
   el.input.value = '';
   el.repeat.value = 'none';
+  el.form.elements.cat.value = 'life';
+  el.form.elements.pri.value = '2';
   el.due.value = today();
   setDetails(false);
   syncQuickChips();
