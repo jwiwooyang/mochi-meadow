@@ -130,7 +130,7 @@
 
     <div class="hero-inner">
       <button type="button" class="sky-chip guide-chip" id="guideBtn">How to use</button>
-      <button type="button" class="sky-chip" id="skyBtn" aria-label="Sky follows Philippine time. Press to preview other times of day.">
+      <button type="button" class="sky-chip" id="skyBtn">
         <svg class="ic" aria-hidden="true"><use href="#i-sunrise" id="skyIcon"/></svg>
         <span id="skyText">Philippine time</span>
       </button>
@@ -266,13 +266,13 @@
           
           <header class="sheet-head"><h2>To-do pile</h2></header>
 
-          <nav class="tabs" id="tabs" role="tablist" aria-label="Show tasks">
+          <div class="tabs" id="tabs" role="tablist" aria-label="Show tasks">
             <span class="pill" id="pill" aria-hidden="true"></span>
             <button role="tab" class="tabbtn is-active" data-tab="today" aria-selected="true">Today <em id="cToday">0</em></button>
             <button role="tab" class="tabbtn" data-tab="upcoming" aria-selected="false">Soon <em id="cUp">0</em></button>
             <button role="tab" class="tabbtn" data-tab="all" aria-selected="false">All <em id="cAll">0</em></button>
             <button role="tab" class="tabbtn" data-tab="done" aria-selected="false">Done <em id="cDone">0</em></button>
-          </nav>
+          </div>
 
           <div class="filter-row">
             <label class="search"><svg class="ic" aria-hidden="true"><use href="#i-search"/></svg><span class="sr-only">Search tasks</span><input type="search" id="searchInput" placeholder="Search tasks"></label>
@@ -383,7 +383,7 @@
     <section class="sheet folders-sheet" aria-label="Months of the year">
           <header class="sheet-head"><h2>Your year <span class="muted" id="yearLabel">2026</span></h2>
             <span class="push steps"><button type="button" class="icon-btn" id="prevYear" aria-label="Previous year"><svg class="ic" aria-hidden="true"><use href="#i-left"/></svg></button><button type="button" class="icon-btn" id="nextYear" aria-label="Next year"><svg class="ic" aria-hidden="true"><use href="#i-right"/></svg></button></span></header>
-          <div class="folders" id="folders" role="list"></div>
+          <div class="folders" id="folders" role="group" aria-label="Month folders"></div>
         </section>
 
     <div class="pair" id="progress">

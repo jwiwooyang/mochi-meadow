@@ -516,9 +516,8 @@ function renderFolders() {
     b.className = 'folder' + (m === viewM ? ' here' : '') + (viewY === nowY && m === nowM ? ' now' : '');
     b.style.setProperty('--fc', FOLDER_COLORS[m % FOLDER_COLORS.length]);
     b.dataset.month = m;
-    b.setAttribute('role', 'listitem');
-    b.setAttribute('aria-label', name + ' ' + viewY + ', ' + open.length + ' to do');
-    b.innerHTML = '<span class="body">' + (open.length ? FACES.awake : inMonth.length ? FACES.happy : FACES.asleep) + '<b></b><small></small></span>';
+    b.setAttribute('aria-label', name.slice(0, 3) + (open.length ? ' ' + open.length + ' to do' : inMonth.length ? ' all done' : '') + ', ' + name + ' ' + viewY);
+    b.innerHTML = '<span class="body">' + (open.length ? FACES.awake : inMonth.length ? FACES.happy : FACES.asleep) + '<b></b> <small></small></span>';
     $('b', b).textContent = name.slice(0, 3);
     $('small', b).textContent = open.length ? open.length + ' to do' : inMonth.length ? 'all done' : '';
     return b;
@@ -723,7 +722,7 @@ function renderTabs() {
   $('#cUp').textContent = tasks.filter(t => !t.done && t.due && t.due > td).length;
   $('#cAll').textContent = tasks.length;
   $('#cDone').textContent = tasks.filter(t => t.done).length;
-  $$('.tabbtn').forEach(b => { const on = b.dataset.tab === tab && !query; b.classList.toggle('is-active', on); b.setAttribute('aria-selected', on); });
+  $$('.tabbtn').forEach(b => { const on = b.dataset.tab === tab && !query; b.classList.toggle('is-active', on); b.setAttribute('aria-selected', on); b.tabIndex = b.dataset.tab === tab ? 0 : -1; });
   el.pill.style.transform = 'translateX(' + (['today', 'upcoming', 'all', 'done'].indexOf(tab) * 100) + '%)';
   el.pill.style.opacity = query ? 0 : 1;
 }
@@ -757,10 +756,10 @@ function renderPanels() {
     const b = document.createElement('button');
     b.type = 'button'; b.className = 'up'; b.dataset.date = t.due;
     const info = dueInfo(t);
-    b.innerHTML = dotHTML(t.cat) + '<span class="up-text"></span><span class="tag ' + info.cls + '"></span>';
+    b.innerHTML = dotHTML(t.cat) + '<span class="up-text"></span> <span class="tag ' + info.cls + '"></span>';
     $('.up-text', b).textContent = t.text;
     $('.tag', b).textContent = info.label;
-    b.setAttribute('aria-label', t.text + ', due ' + info.label + '. Open that day.');
+    b.setAttribute('aria-label', t.text + ' ' + info.label + ', open that day');
     li.appendChild(b);
     return li;
   }));
@@ -1191,6 +1190,14 @@ el.tabs.addEventListener('click', (e) => {
   const b = e.target.closest('.tabbtn');
   if (!b) return;
   showTab(b.dataset.tab);
+});
+el.tabs.addEventListener('keydown', (e) => { // left and right arrows, Home and End
+  const all = $$('.tabbtn'), i = all.indexOf(document.activeElement);
+  const to = { ArrowRight: (i + 1) % all.length, ArrowLeft: (i + all.length - 1) % all.length, Home: 0, End: all.length - 1 }[e.key];
+  if (i < 0 || to === undefined) return;
+  e.preventDefault();
+  showTab(all[to].dataset.tab);
+  all[to].focus();
 });
 function showTab(name) {
   tab = name;
@@ -1684,11 +1691,12 @@ function applySky() {
   const real = phaseFor(h, m);
   const phase = skyMode === 'auto' ? real : skyMode;
   document.documentElement.dataset.time = phase;
-  $('meta[name="theme-color"]').content = { dawn: '#6f7cc4', day: '#8fd0f5', dusk: '#4d5aa8', night: '#131a44' }[phase]; // colors the bar of the installed app
+  $('meta[name="theme-color"]').content = { dawn: '#5a66b2', day: '#8fd0f5', dusk: '#4d5aa8', night: '#131a44' }[phase]; // colors the bar of the installed app
   el.skyIcon.setAttribute('href', '#' + SKY[phase].icon);
   el.skyText.textContent = skyMode === 'auto'
     ? SKY[phase].name + ' · ' + clockLabel(h, m) + ' PH'
     : 'Previewing ' + SKY[phase].name.toLowerCase();
+  el.skyBtn.setAttribute('aria-label', el.skyText.textContent + '. The sky follows Philippine time. Press to preview other times of day.');
 }
 el.skyBtn.addEventListener('click', () => {
   skyMode = SKY_ORDER[(SKY_ORDER.indexOf(skyMode) + 1) % SKY_ORDER.length];
