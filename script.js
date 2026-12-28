@@ -954,7 +954,7 @@ function showTimer() {
   if (!breath) el.focusLine.textContent = focusText();
   el.focusSheet.dataset.state = timer.running ? 'on' : fresh() ? 'ready' : 'paused';
   el.focusSheet.dataset.mode = timer.mode;
-  document.title = timer.running ? pad(m) + ':' + pad(s) + ' · Mochi\'s Meadow' : "Mochi's Meadow";
+  document.title = timer.running ? pad(m) + ':' + pad(s) + ' · Mochi\'s Meadow' : timer.mode === 'break' && fresh() ? "It bloomed! · Mochi's Meadow" : "Mochi's Meadow";
   el.focusGo.textContent = timer.running ? 'Pause' : !fresh() ? 'Resume' : timer.mode === 'break' ? 'Start break' : 'Start';
   el.focusReset.textContent = timer.mode === 'break' ? 'Skip' : 'End';
   el.focusReset.hidden = ready;
@@ -977,6 +977,7 @@ function startTimer() {
   timer.endAt = Date.now() + timer.left * 1000;
   runTimer();
   saveTimer();
+  readyBell();
 }
 function runTimer() {
   timer.running = true;
@@ -985,6 +986,23 @@ function runTimer() {
   clearTimeout(talkTimer);
   keepAwake(true);
   showTimer(); restMood();
+}
+// a soft three-note chime, so you know it ended while you are in another tab
+let bell = null;
+function readyBell() { // browsers only allow sound that starts from a press
+  try { bell = bell || new (window.AudioContext || window.webkitAudioContext)(); bell.resume(); } catch (e) { bell = null; }
+}
+function chime() {
+  if (!bell) return;
+  [523.25, 659.25, 783.99].forEach((hz, i) => {
+    const at = bell.currentTime + i * 0.18, o = bell.createOscillator(), g = bell.createGain();
+    o.frequency.value = hz;
+    g.gain.setValueAtTime(0, at);
+    g.gain.linearRampToValueAtTime(0.16, at + 0.02);
+    g.gain.exponentialRampToValueAtTime(0.001, at + 1.3);
+    o.connect(g).connect(bell.destination);
+    o.start(at); o.stop(at + 1.4);
+  });
 }
 function stopTimer() { clearInterval(timer.id); timer.running = false; keepAwake(false); }
 function pauseTimer() { stopTimer(); showTimer(); restMood(); saveTimer(); }
@@ -1025,6 +1043,7 @@ function finishTimer(away) {
   const other = readTimer();
   if (other && other.endAt !== timer.endAt) { restoreTimer(); return; } // another tab already finished this one
   stopTimer();
+  if (!away) chime();
   if (timer.mode === 'focus') {
     const mins = Math.round(timer.total / 60);
     const td = away ? dateFmt.format(new Date(timer.endAt)) : today();
