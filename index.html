@@ -237,10 +237,18 @@
                 <select id="repeatInput">
                   <option value="none">Never</option>
                   <option value="daily">Every day</option>
+                  <option value="weekdays">Weekdays</option>
                   <option value="weekly">Every week</option>
+                  <option value="days">On chosen days</option>
+                  <option value="monthly">Every month</option>
                 </select>
               </div>
             </div>
+
+            <fieldset class="field" id="dayField" hidden>
+              <legend>Repeat on</legend>
+              <div class="pris wdays" id="dayPicker"></div>
+            </fieldset>
 
             <fieldset class="field">
               <legend>Steps</legend>

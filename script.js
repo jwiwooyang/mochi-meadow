@@ -418,6 +418,29 @@ const timeLabel = (s) => { const [h, m] = s.split(':').map(Number); return clock
 const nowTime = () => { const n = manilaNow(); return pad(n.h) + ':' + pad(n.m); };
 const timePassed = (t) => !t.done && t.time && t.due === today() && t.time < nowTime();
 const byWhen = (a, b) => (a.due || '9999').localeCompare(b.due || '9999') || (a.time || '99').localeCompare(b.time || '99');
+// ----- repeats -----
+const REPEATS = ['none', 'daily', 'weekdays', 'weekly', 'days', 'monthly'];
+const weekdayOf = (s) => parse(s).getDay();
+function repeatLabel(t) {
+  if (t.repeat === 'days') return [1, 2, 3, 4, 5, 6, 0].filter(d => (t.days || []).includes(d)).map(d => WEEKDAYS[d]).join(', ');
+  return t.repeat;
+}
+function stepRepeat(t, from) { // the first matching day after "from"
+  if (t.repeat === 'weekly') return addDays(from, 7);
+  if (t.repeat === 'monthly') { // the 31st becomes the last day of a short month, then goes back to the 31st
+    const d = parse(from), want = t.dom || d.getDate(), last = new Date(d.getFullYear(), d.getMonth() + 2, 0).getDate();
+    return key(new Date(d.getFullYear(), d.getMonth() + 1, Math.min(want, last)));
+  }
+  const allowed = t.repeat === 'weekdays' ? [1, 2, 3, 4, 5] : t.repeat === 'days' && (t.days || []).length ? t.days : [0, 1, 2, 3, 4, 5, 6];
+  let next = addDays(from, 1);
+  while (!allowed.includes(weekdayOf(next))) next = addDays(next, 1);
+  return next;
+}
+function nextDue(t) {
+  let next = stepRepeat(t, t.due || today());
+  while (next <= today()) next = stepRepeat(t, next);
+  return next;
+}
 function dueInfo(t) {
   if (!t.due) return null;
   const diff = daysBetween(today(), t.due);
@@ -571,7 +594,7 @@ function buildTask(t) {
   else if (t.time && !t.done) addTag(timeLabel(t.time), timePassed(t) ? 'late' : '');
   if (t.pri === 3) addTag('urgent', 'p3');
   addTag(esc(CATS[t.cat].n), '');
-  if (t.repeat !== 'none') addTag(t.repeat, '');
+  if (t.repeat !== 'none') addTag(repeatLabel(t), '');
   if (t.mins) addTag(t.mins + ' min focused', '');
   addExtra(li, t);
   $('[data-act="focus"]', li)?.setAttribute('aria-label', 'Focus on "' + t.text + '"');
@@ -873,8 +896,17 @@ function syncQuickChips() {
   const d = el.due.value && !quick ? parse(el.due.value) : null;
   el.moreSum.innerHTML = dotHTML(cat) + '<span class="cut">' + esc(CATS[cat].n) + '</span>, ' + PRI[radio('pri') || 2]
     + (d ? ', ' + MONTHS[d.getMonth()].slice(0, 3) + ' ' + d.getDate() : '')
-    + (el.repeat.value !== 'none' ? ', ' + el.repeat.value : '');
+    + (el.repeat.value !== 'none' ? ', ' + repeatLabel({ repeat: el.repeat.value, days: pickedDays() }) : '');
 }
+// ----- chosen days in the form -----
+$('#dayPicker').innerHTML = [1, 2, 3, 4, 5, 6, 0].map(d => '<label><input type="checkbox" name="wday" value="' + d + '"><span>' + WEEKDAYS[d] + '</span></label>').join('');
+const pickedDays = () => $$('#dayPicker input:checked').map(i => Number(i.value));
+function showDays(days) {
+  $('#dayField').hidden = el.repeat.value !== 'days';
+  if (days) $$('#dayPicker input').forEach(i => { i.checked = days.includes(Number(i.value)); });
+}
+el.repeat.addEventListener('change', () => showDays(el.repeat.value === 'days' && !pickedDays().length ? [weekdayOf(el.due.value || today())] : null));
+
 // ----- steps in the form -----
 let draft = [];
 function renderSteps(focusAt = -1) {
@@ -893,7 +925,7 @@ $('#stepEdit').addEventListener('keydown', (e) => { // Enter goes to the next st
   if (i === draft.length - 1 && draft.length < 20) draft.push({ t: '', d: false });
   renderSteps(Math.min(i + 1, draft.length - 1));
 });
-function clearExtras() { el.time.value = ''; el.note.value = ''; draft = []; renderSteps(); }
+function clearExtras() { showDays([]); el.time.value = ''; el.note.value = ''; draft = []; renderSteps(); }
 $$('[data-quick]').forEach(b => b.addEventListener('click', () => {
   el.due.value = b.dataset.quick === 'none' ? '' : addDays(today(), Number(b.dataset.quick));
   syncQuickChips();
@@ -935,6 +967,10 @@ el.form.addEventListener('submit', (e) => {
   if (!text) { animate(el.form, 'shake'); el.input.focus(); return; }
   const data = { text, cat: radio('cat') || firstCat(), pri: Number(radio('pri')) || 2, due: el.due.value || (el.time.value ? today() : ''), repeat: el.repeat.value,
     time: el.time.value, note: el.note.value.trim(), steps: draft.map(s => ({ t: s.t.trim(), d: s.d })).filter(s => s.t) };
+  data.days = data.repeat === 'days' ? pickedDays() : [];
+  if (data.repeat === 'days' && !data.days.length) data.days = [weekdayOf(data.due || today())];
+  const old = editId && tasks.find(x => x.id === editId);
+  data.dom = data.repeat !== 'monthly' ? 0 : old && old.dom && old.due === data.due ? old.dom : Number((data.due || today()).slice(8));
 
   if (editId) {
     const t = tasks.find(x => x.id === editId);
@@ -979,6 +1015,7 @@ function startEdit(id) {
   el.note.value = t.note || '';
   draft = (t.steps || []).map(s => ({ ...s }));
   renderSteps();
+  showDays(t.days || []);
   pickCat(t.cat);
   const p = el.form.querySelector('input[name="pri"][value="' + t.pri + '"]'); if (p) p.checked = true;
   el.addLabel.textContent = 'Save';
@@ -1032,9 +1069,7 @@ function onListChange(e) {
   t.doneAt = t.done ? td : '';
   let spawned = false;
   if (t.done && t.repeat !== 'none') {
-    const step = t.repeat === 'daily' ? 1 : 7;
-    let next = addDays(t.due || td, step);
-    while (next <= td) next = addDays(next, step);
+    const next = nextDue(t);
     const copy = { ...t, id: newId(), done: false, doneAt: '', due: next, mins: 0, steps: (t.steps || []).map(s => ({ ...s, d: false })) };
     tasks.unshift(copy);
     t.nextId = copy.id;
@@ -1651,7 +1686,7 @@ el.importFile.addEventListener('change', () => {
         doneAt: /^\d{4}-\d{2}-\d{2}$/.test(t.doneAt || '') ? t.doneAt : '',
         time: /^\d{2}:\d{2}$/.test(t.time || '') ? t.time : '', note: typeof t.note === 'string' ? t.note.slice(0, 1000) : '',
         steps: (Array.isArray(t.steps) ? t.steps : []).filter(s => s && typeof s.t === 'string' && s.t.trim()).slice(0, 20).map(s => ({ t: s.t.slice(0, 100), d: !!s.d })),
-        repeat: ['daily', 'weekly'].includes(t.repeat) ? t.repeat : 'none', mins: Number(t.mins) || 0
+        repeat: REPEATS.includes(t.repeat) ? t.repeat : 'none', days: (Array.isArray(t.days) ? t.days : []).filter(d => Number.isInteger(d) && d >= 0 && d < 7), dom: Number(t.dom) || 0, mins: Number(t.mins) || 0
       }));
       const before = snapshot();
       setCats(fileCats); renderCatPicker(); syncQuickChips();

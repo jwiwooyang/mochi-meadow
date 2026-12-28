@@ -212,6 +212,7 @@ textarea { height: auto; min-height: 88px; padding-block: 11px; font-family: inh
 :is(.cats, .pris) label { position: relative; cursor: pointer; } :is(.cats, .pris) input { position: absolute; opacity: 0; }
 :is(.cats, .pris) label > span { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 13px; border-radius: 999px; font-weight: 700; font-size: 0.95rem; }
 :is(.cats, .pris) input:checked + span { background: var(--butter); color: var(--on-butter); } :is(.cats, .pris) input:focus-visible + span { outline: 3px solid #7fb8ff; }
+.wdays { gap: 4px; } .wdays label > span { padding: 0 11px; background: var(--fill); }
 .meter { display: none; } #editCats { justify-self: start; margin-top: -4px; } .cut { display: inline-block; max-width: 92px; overflow: hidden; text-overflow: ellipsis; vertical-align: bottom; }
 .cat-rows { list-style: none; margin: 0; padding: 2px; display: grid; gap: 8px; overflow: hidden auto; } .cat-rows li { display: flex; align-items: center; gap: 4px; } .cat-color { flex: none; display: grid; place-items: center; width: 44px; height: 44px; background: none; border: 0; border-radius: 50%; } .cat-color .dot { width: 22px; height: 22px; } .cat-rows .icon-btn:disabled { opacity: 0.3; cursor: default; }
 .cat-foot { display: flex; justify-content: space-between; gap: 10px; }
