@@ -18,7 +18,8 @@ A cozy, illustrated task planner built with plain HTML, CSS and JavaScript (no b
 - Steps, notes with links, and an optional time on any task
 - Your own categories: rename, recolor, add or delete them (up to 12)
 - Tap a task to edit or delete it
-- Streaks, a weekly chart, a "Coming up" list and a category balance view
+- Kind streaks: finish a task or a focus session each day, with one rest day a week
+- A weekly chart, a "Coming up" list and a category balance view
 - A sky that follows Philippine time (dawn, day, dusk, night); tap the chip at the top right to preview the others
 - Tasks save automatically in your browser (localStorage), with Export and Import backup buttons
 

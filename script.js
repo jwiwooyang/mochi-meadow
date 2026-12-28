@@ -118,14 +118,20 @@ let focus = saved && saved.focus ? saved.focus : { [addDays(today(), -1)]: 25 };
 let garden = saved && saved.garden && typeof saved.garden === 'object' ? saved.garden : {}; // finished sessions, by day
 let sort = saved && saved.sort ? saved.sort : 'date';
 setCats(cleanCats(saved && saved.cats));
+// finished tasks per day, kept apart from the tasks so clearing the list does not erase your history
+const countDone = (list) => list.reduce((o, t) => { if (t.done && t.doneAt) o[t.doneAt] = (o[t.doneAt] || 0) + 1; return o; }, {});
+const cleanCounts = (o) => Object.fromEntries(Object.entries(o && typeof o === 'object' ? o : {}).filter(([k, n]) => /^\d{4}-\d{2}-\d{2}$/.test(k) && n > 0).map(([k, n]) => [k, Math.round(n)]));
+let doneLog = saved && saved.doneLog ? cleanCounts(saved.doneLog) : countDone(tasks);
+function logDone(day, n) { doneLog[day] = Math.max(0, (doneLog[day] || 0) + n); if (!doneLog[day]) delete doneLog[day]; }
 
 // everything that is saved, undone, exported and shared between tabs
-function allState() { return { tasks, focus, garden, cats }; }
+function allState() { return { tasks, focus, garden, cats, doneLog }; }
 function takeState(d) {
   tasks = d.tasks;
   focus = d.focus || {};
   garden = d.garden || {};
   setCats(cleanCats(d.cats));
+  doneLog = d.doneLog ? cleanCounts(d.doneLog) : countDone(tasks);
   adoptStrays();
 }
 function adoptStrays() { tasks.forEach(t => { if (!CATS[t.cat]) t.cat = firstCat(); }); }
@@ -406,13 +412,17 @@ function burst(origin, big) {
 
 // ---------- derived data ----------
 const isOpen = (t) => !t.done;
+// a day counts when you finish a task or a focus session. one missed day in any seven is a rest day.
+const activeDay = (d) => !!doneLog[d] || (garden[d] || []).length > 0;
 function streakDays() {
-  const set = new Set(tasks.filter(t => t.done && t.doneAt).map(t => t.doneAt));
-  let d = today();
-  if (!set.has(d)) d = addDays(d, -1);
-  let n = 0;
-  while (set.has(d)) { n++; d = addDays(d, -1); }
-  return n;
+  let d = today(), n = 0, rest = '';
+  if (!activeDay(d)) d = addDays(d, -1); // today is not over yet
+  for (;;) {
+    if (activeDay(d)) n++;
+    else if (activeDay(addDays(d, -1)) && (!rest || daysBetween(d, rest) >= 7)) rest = d;
+    else return n;
+    d = addDays(d, -1);
+  }
 }
 const timeLabel = (s) => { const [h, m] = s.split(':').map(Number); return clockLabel(h, m); };
 const nowTime = () => { const n = manilaNow(); return pad(n.h) + ':' + pad(n.m); };
@@ -476,7 +486,7 @@ function visibleTasks() {
 function renderStats() {
   const td = today();
   el.streak.textContent = streakDays();
-  el.doneToday.textContent = tasks.filter(t => t.done && t.doneAt === td).length;
+  el.doneToday.textContent = doneLog[td] || 0;
   el.overdue.textContent = tasks.filter(t => !t.done && t.due && t.due < td).length;
   el.focusMin.textContent = focus[td] || 0;
 }
@@ -541,11 +551,12 @@ function renderCalendar() {
 }
 
 function renderWeek() {
+  renderWeekNote();
   const td = today();
   const cols = [];
   for (let i = 6; i >= 0; i--) {
     const k = addDays(td, -i);
-    cols.push({ k, n: tasks.filter(t => t.done && t.doneAt === k).length, label: WEEKDAYS[parse(k).getDay()] });
+    cols.push({ k, n: doneLog[k] || 0, label: WEEKDAYS[parse(k).getDay()] });
   }
   const max = Math.max(2, ...cols.map(c => c.n));
   el.week.replaceChildren(...cols.map((c, i) => {
@@ -559,6 +570,11 @@ function renderWeek() {
     bar.style.setProperty('--c', BAR_COLORS[i % BAR_COLORS.length]);
     return d;
   }));
+}
+
+function renderWeekNote() {
+  const s = streakDays();
+  $('#weekNote').textContent = s ? s + ' day streak. One rest day a week is okay.' : 'Finish one thing to start a streak.';
 }
 
 const tick = '<svg viewBox="0 0 16 16"><path d="M3 8.5l3.2 3.2L13 5"/></svg>';
@@ -1066,6 +1082,7 @@ function onListChange(e) {
   }
   const td = today();
   t.done = e.target.checked;
+  if (t.done) logDone(td, 1); else if (t.doneAt) logDone(t.doneAt, -1);
   t.doneAt = t.done ? td : '';
   let spawned = false;
   if (t.done && t.repeat !== 'none') {
@@ -1153,6 +1170,7 @@ function onListClick(e) {
 el.clearDone.addEventListener('click', () => { const before = snapshot(); tasks = tasks.filter(t => !t.done); persistAndRender(); say(pick(LINES.remove), 'surprised'); showUndo('Done tasks cleared', before); });
 el.clearExamples.addEventListener('click', () => {
   const before = snapshot();
+  tasks.forEach(t => { if (t.id.startsWith('ex-') && t.done && t.doneAt) logDone(t.doneAt, -1); });
   tasks = tasks.filter(t => !t.id.startsWith('ex-'));
   persistAndRender();
   say('fresh start! the meadow is yours.', 'happy');
@@ -1434,7 +1452,7 @@ function finishTimer(away) {
       animate(el.mochi, 'boing');
       say(pick(LINES.focusDone) + ' (+' + mins + ' min)', 'proud', 4200);
     }
-    renderList(); renderGarden(true);
+    renderList(); renderGarden(true); renderWeek();
   } else {
     toFocus();
     say('break over. ready when you are!', 'happy', 3200);
@@ -1691,6 +1709,7 @@ el.importFile.addEventListener('change', () => {
       const before = snapshot();
       setCats(fileCats); renderCatPicker(); syncQuickChips();
       tasks = clean; focus = d.focus && typeof d.focus === 'object' ? d.focus : {};
+      doneLog = d.doneLog ? cleanCounts(d.doneLog) : countDone(clean);
       garden = {};
       Object.entries(d.garden || {}).forEach(([k, v]) => {
         if (Array.isArray(v)) garden[k] = v.filter(x => x && KINDS[x.k]).map(x => ({ k: x.k, m: Number(x.m) || 0 }));
