@@ -1197,7 +1197,7 @@ function linkTask(id) {
   if (t && t.done) el.focusTask.add(new Option(CATS[t.cat].n + ' · ' + t.text, t.id));
 }
 function readTimer() { try { return JSON.parse(localStorage.getItem(TIMER_KEY)); } catch (e) { return null; } }
-function restoreTimer() {
+function restoreTimer(onLoad) {
   const s = readTimer();
   if (!s || !(s.total > 0) || !(s.left >= 0) || !(s.len >= 5 && s.len <= 60)) return;
   stopTimer();
@@ -1207,7 +1207,7 @@ function restoreTimer() {
   Object.assign(timer, { mode: s.mode === 'break' ? 'break' : 'focus', total: s.total, left: s.left, endAt: s.endAt });
   if (s.running && s.endAt > Date.now()) { timer.left = Math.round((s.endAt - Date.now()) / 1000); runTimer(); }
   else if (s.running) { finishTimer(true); return; } // it ended while the page was closed
-  else if (timer.mode === 'break') toFocus();
+  else if (timer.mode === 'break' && onLoad) toFocus(); // an old break nobody started
   showTimer();
 }
 function logMinutes(mins, day = today()) {
@@ -1625,7 +1625,7 @@ renderAll();
 showTimer();
 restMood();
 scrollFolderIntoView();
-restoreTimer();
+restoreTimer(true);
 writeStore();
 playOpening(() => { if (firstVisit()) openGuide(); });
 })();
