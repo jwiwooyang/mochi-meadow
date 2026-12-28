@@ -1332,11 +1332,83 @@ $('#deleteTask').addEventListener('click', () => {
 
 // keyboard: N for a new task, / to search
 document.addEventListener('keydown', (e) => {
-  if (e.ctrlKey || e.metaKey || e.altKey || el.dlg.open || zen || e.target.closest('input, select, textarea')) return;
+  if (e.ctrlKey || e.metaKey || e.altKey || el.dlg.open || guide.open || zen || e.target.closest('input, select, textarea')) return;
   const box = e.key === 'n' || e.key === 'N' ? el.input : e.key === '/' ? el.search : null;
   if (!box) return;
   e.preventDefault(); setView('tasks'); box.focus();
 });
+
+// ---------- how to use ----------
+const GUIDE = [
+  { title: 'Welcome to Mochi’s Meadow', text: 'A cozy place to keep your tasks. Here is a quick look around.' },
+  { view: 'tasks', at: () => el.form, title: 'Add a task', text: 'Type it, pick a day, then press Add. Open the menu beside the days to set a category, priority or repeat.' },
+  { view: 'tasks', at: () => $('.task', el.list) || el.tabs, title: 'Finish or change it', text: 'Tap the circle when it is done. Tap the words to edit or delete.' },
+  { view: 'calendar', padY: 2, at: () => el.days, title: 'See your days', text: 'Tap a day to see its tasks or add one. Each dot is a task, and a red number means something is overdue.' },
+  { view: 'focus', at: () => el.plotBox, title: 'Plant a seed to focus', text: 'Drag the seed deeper for a longer session, then press Start. It blooms when time is up.' },
+  { view: 'progress', at: () => $('.week-sheet'), title: 'Watch your week grow', text: 'See what you finished each day, and what is left in each category.' },
+  { at: () => $('.ground-btns'), title: 'Keep your tasks safe', text: 'Tasks are saved in this browser only. Export a backup before you change devices or clear your browser.' }
+];
+const GUIDE_KEY = 'mochi-meadow-guide';
+const guide = $('#guide'), spot = $('#spot'), guideCard = $('#guideCard');
+let step = 0;
+function showStep(n) {
+  step = n;
+  const s = GUIDE[n];
+  $('#guideTitle').textContent = s.title;
+  $('#guideText').textContent = s.text;
+  $('#guideCount').textContent = (n + 1) + ' of ' + GUIDE.length;
+  $('#guideBack').hidden = n === 0;
+  $('#guideSkip').hidden = n === GUIDE.length - 1;
+  $('#guideNext').textContent = n === 0 ? 'Show me' : n === GUIDE.length - 1 ? 'Done' : 'Next';
+  if (s.view) setView(s.view);
+  placeStep(true);
+}
+function placeStep(scroll) {
+  const s = GUIDE[step], W = document.documentElement.clientWidth, H = window.innerHeight;
+  const cw = guideCard.offsetWidth, ch = guideCard.offsetHeight, short = H <= 500, gap = short ? 20 : 40, pad = 10; // the gap leaves room for Mochi on top of the card
+  spot.classList.toggle('none', !s.at);
+  if (!s.at) {
+    Object.assign(spot.style, { left: W / 2 + 'px', top: H / 2 + 'px', width: 0, height: 0 });
+    Object.assign(guideCard.style, { left: (W - cw) / 2 + 'px', top: (H - ch) / 2 + 'px' });
+    return;
+  }
+  const node = s.at();
+  let r = node.getBoundingClientRect();
+  if (scroll) {
+    window.scrollBy(0, r.top - Math.max(20, (H - r.height - ch - gap) / 2));
+    r = node.getBoundingClientRect();
+  }
+  let top = r.bottom + pad + gap - 6;
+  if (top + ch > H - 12) top = r.top - pad - 14 - ch > (short ? 6 : 34) ? r.top - pad - 14 - ch : H - ch - 12;
+  const left = Math.max(6, r.left - pad), right = Math.min(W - 6, r.right + pad), y = Math.max(6, r.top - (s.padY || pad));
+  const end = Math.min(r.bottom + pad, top > r.top ? top - 14 : H - 6);
+  Object.assign(spot.style, { left: left + 'px', top: y + 'px', width: right - left + 'px', height: Math.max(0, end - y) + 'px' });
+  Object.assign(guideCard.style, { left: Math.min(W - cw - 12, Math.max(12, (r.left + r.right - cw) / 2)) + 'px', top: top + 'px' });
+}
+function openGuide() {
+  if (guide.open || !guide.showModal) return;
+  if (el.dlg.open) closeDialog();
+  guide.showModal();
+  showStep(0);
+  $('#guideNext').focus({ focusVisible: false });
+}
+guide.addEventListener('close', () => {
+  try { localStorage.setItem(GUIDE_KEY, 'seen'); } catch (e) { /* it opens again next time */ }
+  setView('tasks');
+  window.scrollTo(0, 0);
+});
+$('#guideNext').addEventListener('click', () => (step < GUIDE.length - 1 ? showStep(step + 1) : guide.close()));
+$('#guideBack').addEventListener('click', () => { showStep(step - 1); if (step === 0) $('#guideNext').focus(); });
+$('#guideSkip').addEventListener('click', () => guide.close());
+guide.addEventListener('keydown', (e) => {
+  if (e.key === 'ArrowRight' && step < GUIDE.length - 1) showStep(step + 1);
+  if (e.key === 'ArrowLeft' && step > 0) showStep(step - 1);
+});
+$('#guideBtn').addEventListener('click', openGuide);
+window.addEventListener('resize', () => { if (guide.open) placeStep(true); });
+function firstVisit() {
+  try { return !localStorage.getItem(GUIDE_KEY); } catch (e) { return true; }
+}
 
 // ---------- opening ----------
 function playOpening(then) {
@@ -1372,5 +1444,5 @@ restMood();
 scrollFolderIntoView();
 restoreTimer();
 writeStore();
-playOpening(() => {});
+playOpening(() => { if (firstVisit()) openGuide(); });
 })();

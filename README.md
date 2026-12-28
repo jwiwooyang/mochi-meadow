@@ -4,6 +4,7 @@ A cozy, illustrated task planner built with plain HTML, CSS and JavaScript (no b
 
 ## Features
 - A short opening: a seed drops, a leaf sprouts and Mochi pops out (tap or press a key to skip; it plays once per visit)
+- A guide that points at each part of the page. It opens on your first visit, and "How to use" at the top opens it again
 - Add, edit, complete and delete tasks with categories, priority, due dates and repeats (daily or weekly)
 - Tasks grouped into Overdue, Today and Anytime, with one-tap "Move all to today", search and category filters
 - Tap Mochi to hear which task to do next
@@ -19,6 +20,14 @@ A cozy, illustrated task planner built with plain HTML, CSS and JavaScript (no b
 - Mochi, a small mascot that reacts to what you do
 - Tasks save automatically in your browser (localStorage), with Export and Import backup buttons
 
+## How to use
+1. **Add a task:** type it, pick a day, then press Add. The menu beside the days sets the category, priority and repeat.
+2. **Finish or change it:** tap the circle when it is done. Tap the words to edit or delete.
+3. **Calendar:** tap a day to see its tasks or add one. A red number means something is overdue.
+4. **Focus:** drag the seed deeper for a longer session, then press Start.
+5. **Progress:** see what you finished this week and what is left in each category.
+6. **Backup:** tasks are saved in your browser only, so export a backup before you change devices.
+
 ## Run it
 Open `index.html` in a browser. Fonts (Baloo 2 and Quicksand) load from Google Fonts, so they need internet.
 
@@ -28,4 +37,5 @@ Settings → Pages → Deploy from a branch → `main` / root.
 ## Files
 - `index.html` structure and SVG artwork
 - `style.css` design tokens, the four sky palettes, layout
+- `favicon.svg` tab icon
 - `script.js` app logic, saving, sky and timer

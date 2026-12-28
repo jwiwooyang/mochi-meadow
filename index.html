@@ -127,6 +127,7 @@
     <div class="grain" aria-hidden="true"></div>
 
     <div class="hero-inner">
+      <button type="button" class="sky-chip guide-chip" id="guideBtn">How to use</button>
       <button type="button" class="sky-chip" id="skyBtn" aria-label="Sky follows Philippine time. Press to preview other times of day.">
         <svg class="ic" aria-hidden="true"><use href="#i-sunrise" id="skyIcon"/></svg>
         <span id="skyText">Philippine time</span>
@@ -422,6 +423,21 @@
   </dialog>
 
   <div class="toast" id="toast" role="status" hidden><span id="toastText"></span><button type="button" id="toastUndo">Undo</button></div>
+
+  <!-- how to use: points at the real parts of the page, one at a time -->
+  <dialog class="guide" id="guide" aria-labelledby="guideTitle">
+    <div class="spot" id="spot"></div>
+    <div class="guide-card" id="guideCard">
+      <svg class="guide-mochi" viewBox="0 0 120 110" aria-hidden="true"><use href="#mochi-art"/></svg>
+      <div aria-live="polite"><h2 id="guideTitle"></h2><p id="guideText"></p></div>
+      <div class="guide-row">
+        <span class="muted" id="guideCount"></span>
+        <button type="button" class="link-btn" id="guideSkip">Skip</button>
+        <button type="button" class="btn-soft" id="guideBack">Back</button>
+        <button type="button" class="btn-main" id="guideNext">Next</button>
+      </div>
+    </div>
+  </dialog>
 
   <script src="script.js"></script>
 </body>
