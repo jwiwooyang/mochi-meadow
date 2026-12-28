@@ -300,6 +300,12 @@
         </section>
 
 
+      <section class="sheet classes-sheet" id="classes" aria-label="Classes">
+          <header class="sheet-head"><h2>Classes</h2><button type="button" class="link-btn push" id="addClass">Add a class</button></header>
+          <div class="seg" id="classMode" role="group" aria-label="Show classes for"><button type="button" class="chip-btn on" data-mode="today" aria-pressed="true">Today</button><button type="button" class="chip-btn" data-mode="week" aria-pressed="false">Whole week</button></div>
+          <div id="classList"></div>
+        </section>
+
       <section class="sheet up-sheet" aria-label="Coming up">
           <header class="sheet-head"><h2>Coming up</h2></header>
           <ul class="ups" id="ups"></ul>
@@ -474,6 +480,20 @@
       <ul class="cat-rows" id="catRows"></ul>
       <div class="cat-foot"><button type="button" class="btn-soft" id="catAdd">Add category</button><button type="button" class="btn-main cat-close push">Done</button></div>
     </div>
+  </dialog>
+
+  <dialog class="dlg" id="classDialog" aria-labelledby="classTitle">
+    <form class="dlg-card" id="classForm" autocomplete="off">
+      <header class="dlg-head"><h2 id="classTitle">New class</h2><button type="button" class="icon-btn class-close" aria-label="Close"><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg></button></header>
+      <div class="class-fields">
+        <div class="field"><label for="className">Subject</label><input type="text" id="className" maxlength="40"></div>
+        <fieldset class="field"><legend>Days</legend><div class="pris wdays" id="classDays"></div></fieldset>
+        <div class="when"><div class="field"><label for="classStart">Starts</label><input type="time" id="classStart"></div><div class="field"><label for="classEnd">Ends</label><input type="time" id="classEnd"></div></div>
+        <div class="when"><div class="field"><label for="classRoom">Room (optional)</label><input type="text" id="classRoom" maxlength="30"></div><div class="field"><label for="classCat">Category</label><select id="classCat"></select></div></div>
+        <p class="form-error" id="classError" role="alert" hidden></p>
+      </div>
+      <div class="cat-foot"><button type="button" class="link-btn" id="classDelete" hidden>Delete class</button><button type="submit" class="btn-main push">Save</button></div>
+    </form>
   </dialog>
 
   <div class="toast" id="toast" role="status" hidden><span id="toastText"></span><button type="button" id="toastUndo">Undo</button></div>

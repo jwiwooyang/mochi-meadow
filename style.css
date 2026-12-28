@@ -215,6 +215,9 @@ textarea { height: auto; min-height: 88px; padding-block: 11px; font-family: inh
 .wdays { gap: 4px; } .wdays label > span { padding: 0 11px; background: var(--fill); }
 .meter { display: none; } #editCats { justify-self: start; margin-top: -4px; } .cut { display: inline-block; max-width: 92px; overflow: hidden; text-overflow: ellipsis; vertical-align: bottom; }
 .cat-rows { list-style: none; margin: 0; padding: 2px; display: grid; gap: 8px; overflow: hidden auto; } .cat-rows li { display: flex; align-items: center; gap: 4px; } .cat-color { flex: none; display: grid; place-items: center; width: 44px; height: 44px; background: none; border: 0; border-radius: 50%; } .cat-color .dot { width: 22px; height: 22px; } .cat-rows .icon-btn:disabled { opacity: 0.3; cursor: default; }
+.class-fields { display: grid; gap: 14px; padding: 2px; overflow: hidden auto; } .form-error { color: var(--late); font-weight: 700; } #classDelete { color: var(--late); }
+.classes { list-style: none; margin: 0; padding: 0; } .classes li + li { border-top: 1.5px solid var(--line); } .classes button { display: grid; grid-template-columns: 10px minmax(0, 1fr) auto; gap: 2px 12px; align-items: center; width: 100%; min-height: 56px; padding: 8px 0; background: none; border: 0; text-align: left; } .classes strong { font-weight: 700; overflow-wrap: anywhere; } .classes small { grid-column: 2; font-size: 0.89rem; color: var(--ink-2); } .classes em { font-style: normal; font-size: 0.89rem; font-weight: 700; padding: 3px 11px; border-radius: 999px; background: var(--butter); color: var(--on-butter); } .classes em.soon { background: var(--fill); color: var(--ink); } .classes .past strong { color: var(--ink-2); }
+.classes-day { margin: 14px 0 2px; font: 700 1.05rem/1.2 var(--f-display); } .classes-day:first-child { margin-top: 0; } .classes-sheet .soft-empty { padding: 12px 4px 16px; } .layout:not(.loose) > .col > .classes-sheet.none:last-child { flex: none; } .layout:not(.loose) > .col:has(> .classes-sheet.none:last-child) > .tasks-sheet { flex: 1; }
 .cat-foot { display: flex; justify-content: space-between; gap: 10px; }
 .edit-row { display: flex; gap: 18px; } #deleteTask { color: var(--late); }
 
@@ -379,7 +382,8 @@ textarea { height: auto; min-height: 88px; padding-block: 11px; font-family: inh
   :root { --gutter: 20px; --gap: 20px; }
   .page, .hero-inner, .ground { padding-left: max(var(--gutter), env(safe-area-inset-left, 0px)); padding-right: max(var(--gutter), env(safe-area-inset-right, 0px)); }
   :root:not([data-view="tasks"]) :is(.surface, .tasks-sheet, .up-sheet, .bubble, .eyebrow, .roomy, .bigtree), :root:not([data-view="calendar"]) :is(.cal-sheet, .folders-sheet), :root:not([data-view="focus"]) .focus-sheet, :root:not([data-view="progress"]) .pair { display: none; }
-  :root:is([data-view="tasks"], [data-view="progress"]) .side, :root[data-view="progress"] .layout, :root:is([data-view="calendar"], [data-view="focus"]) .layout > .col:first-child { display: none; }
+  :root:is([data-view="tasks"], [data-view="progress"]) .side, :root[data-view="progress"] .layout, :root[data-view="focus"] .layout > .col:first-child, :root[data-view="tasks"] .classes-sheet.none { display: none; }
+  :root[data-view="calendar"] .side { order: -1; } /* the calendar first, then classes */
   :root:not([data-view="tasks"]) { --sx: 610px; --sy: 90px; }
   :root:not([data-view="tasks"]) .hero { height: 180px; } :root:not([data-view="tasks"]) .hero-inner { padding-top: 62px; } :root:not([data-view="tasks"]) .title-block { text-align: left; } :root:not([data-view="tasks"]) h1 { margin-inline: 0; font-size: 2.5rem; }
   :root:not([data-view="tasks"]) .mochi-wrap { left: auto; right: 34px; bottom: 16px; transform: none; } :root:not([data-view="tasks"]) :is(.mochi, .mochi svg) { width: 96px; height: 88px; }

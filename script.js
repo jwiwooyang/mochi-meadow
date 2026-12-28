@@ -125,10 +125,14 @@ let doneLog = saved && saved.doneLog ? cleanCounts(saved.doneLog) : countDone(ta
 const cleanSplit = (o) => Object.fromEntries(Object.entries(o && typeof o === 'object' ? o : {}).filter(([k, v]) => /^\d{4}-\d{2}-\d{2}$/.test(k) && v && typeof v === 'object')
   .map(([k, v]) => [k, Object.fromEntries(Object.entries(v).filter(([id, m]) => /^[\w-]{1,30}$/.test(id) && m > 0).map(([id, m]) => [id, Math.round(m)]))]));
 let focusCats = cleanSplit(saved && saved.focusCats);
+const isTime = (s) => /^([01]\d|2[0-3]):[0-5]\d$/.test(s || '');
+const cleanClasses = (v) => (Array.isArray(v) ? v : []).filter(c => c && typeof c.n === 'string' && c.n.trim() && isTime(c.start) && isTime(c.end) && Array.isArray(c.days)).slice(0, 40)
+  .map(c => ({ id: String(c.id || newId()), n: c.n.trim().slice(0, 40), days: c.days.filter(d => Number.isInteger(d) && d >= 0 && d < 7), start: c.start, end: c.end, room: String(c.room || '').slice(0, 30), cat: String(c.cat || '') })).filter(c => c.days.length);
+let classes = cleanClasses(saved && saved.classes);
 function logDone(day, n) { doneLog[day] = Math.max(0, (doneLog[day] || 0) + n); if (!doneLog[day]) delete doneLog[day]; }
 
 // everything that is saved, undone, exported and shared between tabs
-function allState() { return { tasks, focus, garden, cats, doneLog, focusCats }; }
+function allState() { return { tasks, focus, garden, cats, doneLog, focusCats, classes }; }
 function takeState(d) {
   tasks = d.tasks;
   focus = d.focus || {};
@@ -136,6 +140,7 @@ function takeState(d) {
   setCats(cleanCats(d.cats));
   doneLog = d.doneLog ? cleanCounts(d.doneLog) : countDone(tasks);
   focusCats = cleanSplit(d.focusCats);
+  classes = cleanClasses(d.classes);
   adoptStrays();
 }
 function adoptStrays() { tasks.forEach(t => { if (!CATS[t.cat]) t.cat = firstCat(); }); }
@@ -212,6 +217,8 @@ function restMood() {
   if (asleep || hand.held) return;
   if (timer.running) { setMood('focus'); setBubble('shh… studying with you.'); return; }
   const td = today();
+  const soon = nextClass();
+  if (soon && soon.mins <= 60) { setMood('curious'); setBubble(soon.c.n + (soon.mins > 0 ? ' in ' + soon.mins + ' min' : ' is starting') + (soon.c.room ? ', ' + soon.c.room : '') + '.'); return; }
   const open = tasks.filter(t => !t.done);
   const late = open.filter(t => t.due && t.due < td).length;
   const dueToday = open.filter(t => t.due === td).length;
@@ -553,6 +560,7 @@ function renderCalendar() {
   el.days.replaceChildren(...cells);
 }
 
+const compact = window.matchMedia('(max-width: 899px)'); // phones and small tablets
 let weekOff = 0, weekMode = 'tasks'; // how many weeks back, and what the bars show
 const duration = (m) => (m >= 60 ? Math.floor(m / 60) + ' h ' : '') + (m % 60 || m < 60 ? m % 60 + ' min' : '').trim();
 function renderWeek() {
@@ -709,6 +717,10 @@ function balance() {
   const layout = $('.layout'), side = $('.side');
   if (zen || !side.offsetHeight) return;
   layout.classList.add('loose');
+  // "Coming up" goes under the shorter column, so neither side has a big hole
+  const up = $('.up-sheet'), left = layout.firstElementChild, tall = (c) => [...c.children].reduce((n, x) => n + (x === up ? 0 : x.offsetHeight + 24), 0);
+  const home = !compact.matches && tall(left) - tall(side) > 0 ? side : left;
+  if (up.parentNode !== home) home.appendChild(up);
   const gap = layout.firstElementChild.offsetHeight - side.offsetHeight;
   side.style.setProperty('--side-h', side.offsetHeight + 'px');
   layout.classList.toggle('loose', gap > 120);
@@ -845,6 +857,7 @@ el.ups.addEventListener('click', (e) => {
 });
 
 function renderAll() {
+  renderClasses();
   renderGarden(); renderStats(); renderFolders(); renderCalendar(); renderWeek(); renderPanels(); renderTabs(); renderCatFilter(); renderDialog(); renderList(); renderFocusSelect();
 }
 function renderSides() {
@@ -1209,7 +1222,6 @@ el.search.addEventListener('input', () => { query = el.search.value.trim().toLow
 el.showMore.addEventListener('click', () => { expanded = !expanded; renderList(); });
 // Phones and narrow windows show one section at a time; wide screens show everything.
 const VIEWS = { tasks: 'Mochi’s Meadow', calendar: 'Calendar', focus: 'Focus', progress: 'Progress' };
-const compact = window.matchMedia('(max-width: 899px)');
 const glide = (node) => node.scrollIntoView({ behavior: reduceMotion.matches ? 'auto' : 'smooth', block: 'start' });
 function setView(name) {
   document.documentElement.dataset.view = name;
@@ -1221,7 +1233,7 @@ function goTo(name, node) {
   if (compact.matches && !node) window.scrollTo(0, 0);
   else glide(node || $('#' + name));
 }
-compact.addEventListener('change', () => setView(document.documentElement.dataset.view));
+compact.addEventListener('change', () => { setView(document.documentElement.dataset.view); $('.layout').firstElementChild.appendChild($('.up-sheet')); balance(); });
 el.dock.addEventListener('click', (e) => {
   const b = e.target.closest('button');
   if (b) goTo(b.dataset.view);
@@ -1611,7 +1623,7 @@ function setZen(on) {
   zen = on;
   el.focusSheet.classList.toggle('zen', on);
   document.documentElement.classList.toggle('zen-open', on);
-  $$('.hero, .surface, .tasks-sheet, .cal-sheet, .folders-sheet, .up-sheet, .pair, .ground, .dock').forEach(n => { n.inert = on; });
+  $$('.hero, .surface, .tasks-sheet, .classes-sheet, .cal-sheet, .folders-sheet, .up-sheet, .pair, .ground, .dock').forEach(n => { n.inert = on; });
   const t = tasks.find(x => x.id === el.focusTask.value);
   $('#zenTask').textContent = t ? t.text : 'Free focus';
   if (!on) { setBreath(false); if (soundMode) setSound(0); }
@@ -1702,11 +1714,13 @@ el.skyBtn.addEventListener('click', () => {
   skyMode = SKY_ORDER[(SKY_ORDER.indexOf(skyMode) + 1) % SKY_ORDER.length];
   applySky();
 });
-let lastDay = today(), passed = 0;
+let lastDay = today(), passed = 0, lastState = '';
 setInterval(() => {
   applySky();
   const n = tasks.filter(timePassed).length; // a time just went by, so it turns red
   if (n !== passed) { passed = n; if (!el.list.contains(document.activeElement)) renderList(); }
+  const state = classState(); // the "now" and "next" marks follow the clock
+  if (state !== lastState) { lastState = state; renderClasses(); if (!asleep) restMood(); }
   const td = today();
   if (td !== lastDay) { if (!editId && el.due.value === lastDay) { el.due.value = td; syncQuickChips(); } lastDay = td; renderAll(); restMood(); }
 }, 30000);
@@ -1757,6 +1771,7 @@ el.importFile.addEventListener('change', () => {
       tasks = clean; focus = d.focus && typeof d.focus === 'object' ? d.focus : {};
       doneLog = d.doneLog ? cleanCounts(d.doneLog) : countDone(clean);
       focusCats = cleanSplit(d.focusCats);
+      classes = cleanClasses(d.classes);
       garden = {};
       Object.entries(d.garden || {}).forEach(([k, v]) => {
         if (Array.isArray(v)) garden[k] = v.filter(x => x && KINDS[x.k]).map(x => ({ k: x.k, m: Number(x.m) || 0 }));
@@ -1786,6 +1801,74 @@ document.addEventListener('keydown', (e) => {
   if (!box) return;
   e.preventDefault(); setView('tasks'); box.focus();
 });
+
+// ---------- classes ----------
+const toMins = (s) => Number(s.slice(0, 2)) * 60 + Number(s.slice(3));
+const classesOn = (day) => classes.filter(c => c.days.includes(day)).sort((a, b) => a.start.localeCompare(b.start));
+function nextClass() { // the next one that starts today
+  const now = toMins(nowTime()), c = classesOn(weekdayOf(today())).find(x => toMins(x.start) >= now);
+  return c ? { c, mins: toMins(c.start) - now } : null;
+}
+function classState() { const n = nextClass(), now = nowTime(); return today() + (n ? n.c.id + (n.mins <= 60 ? n.mins : '') : '') + classesOn(weekdayOf(today())).filter(c => c.end <= now).length; }
+let classMode = 'today', classId = null;
+function classRow(c, live) {
+  const now = nowTime(), next = nextClass();
+  const mark = !live ? '' : c.start <= now && now < c.end ? '<em>now</em>' : next && next.c.id === c.id ? '<em class="soon">next</em>' : '';
+  return '<li><button type="button" data-id="' + esc(c.id) + '"' + (live && c.end <= now ? ' class="past"' : '') + '><i class="dot"' + (CATS[c.cat] ? ' data-cat="' + c.cat + '"' : '') + '></i><strong>' + esc(c.n) + '</strong>' + mark
+    + '<small>' + timeLabel(c.start) + ' to ' + timeLabel(c.end) + (c.room ? ', ' + esc(c.room) : '') + '</small></button></li>';
+}
+function renderClasses() {
+  $('#classes').classList.toggle('none', !classes.length);
+  $('#classMode').hidden = !classes.length;
+  $$('#classMode button').forEach(b => { const on = b.dataset.mode === classMode; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
+  const list = (day, live) => '<ul class="classes">' + classesOn(day).map(c => classRow(c, live)).join('') + '</ul>';
+  const td = weekdayOf(today());
+  $('#classList').innerHTML = !classes.length ? '<p class="soft-empty">Add your subjects to see them here each day.</p>'
+    : classMode === 'today' ? (classesOn(td).length ? list(td, true) : '<p class="soft-empty">No classes today.</p>')
+    : [1, 2, 3, 4, 5, 6, 0].filter(d => classesOn(d).length).map(d => '<h3 class="classes-day">' + FULLDAYS[d] + '</h3>' + list(d, d === td)).join('');
+}
+$('#classMode').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) { classMode = b.dataset.mode; renderClasses(); balance(); } });
+$('#classDays').innerHTML = [1, 2, 3, 4, 5, 6, 0].map(d => '<label><input type="checkbox" value="' + d + '"><span>' + WEEKDAYS[d] + '</span></label>').join('');
+const classDlg = $('#classDialog');
+function openClass(id) {
+  const c = classes.find(x => x.id === id);
+  classId = c ? id : null;
+  $('#classTitle').textContent = c ? 'Edit class' : 'New class';
+  $('#className').value = c ? c.n : '';
+  $('#classStart').value = c ? c.start : '';
+  $('#classEnd').value = c ? c.end : '';
+  $('#classRoom').value = c ? c.room : '';
+  $('#classCat').innerHTML = '<option value="">None</option>' + cats.map(x => '<option value="' + x.id + '">' + esc(x.n) + '</option>').join('');
+  $('#classCat').value = c && CATS[c.cat] ? c.cat : '';
+  $$('#classDays input').forEach(i => { i.checked = !!c && c.days.includes(Number(i.value)); });
+  $('#classDelete').hidden = !c;
+  $('#classError').hidden = true;
+  classDlg.showModal();
+  if (!c) $('#className').focus();
+}
+$('#addClass').addEventListener('click', () => openClass(null));
+$('#classList').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) openClass(b.dataset.id); });
+$('#classForm').addEventListener('submit', (e) => {
+  e.preventDefault();
+  const c = { id: classId || newId(), n: $('#className').value.trim(), days: $$('#classDays input:checked').map(i => Number(i.value)), start: $('#classStart').value, end: $('#classEnd').value, room: $('#classRoom').value.trim(), cat: $('#classCat').value };
+  const wrong = !c.n ? 'Add the subject.' : !c.days.length ? 'Pick at least one day.' : !c.start || !c.end ? 'Add when it starts and ends.' : c.end <= c.start ? 'The end has to be after the start.' : '';
+  $('#classError').hidden = !wrong;
+  $('#classError').textContent = wrong;
+  if (wrong) return;
+  classes = classId ? classes.map(x => (x.id === classId ? c : x)) : classes.concat(c);
+  classDlg.close();
+  persistAndRender();
+  say(classId ? pick(LINES.save) : c.n + ' is on your schedule!', 'happy');
+});
+$('#classDelete').addEventListener('click', () => {
+  const before = snapshot(), c = classes.find(x => x.id === classId);
+  classes = classes.filter(x => x.id !== classId);
+  classDlg.close();
+  persistAndRender();
+  showUndo(c.n + ' deleted', before);
+});
+$('.class-close').addEventListener('click', () => classDlg.close());
+classDlg.addEventListener('click', (e) => { if (e.target === classDlg) classDlg.close(); });
 
 // ---------- how to use ----------
 const GUIDE = [
