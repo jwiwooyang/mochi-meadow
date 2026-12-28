@@ -996,6 +996,82 @@ el.more.addEventListener('click', () => setDetails(el.details.hidden));
 el.form.addEventListener('change', syncQuickChips);
 
 
+// ----- dates typed in the task: "Math quiz Friday 3pm" -----
+const DAY_WORDS = [['sunday', 'linggo'], ['monday', 'mon', 'lunes'], ['tuesday', 'tues', 'tue', 'martes'], ['wednesday', 'wed', 'miyerkules', 'miyerkoles'], ['thursday', 'thurs', 'thu', 'huwebes'], ['friday', 'fri', 'biyernes'], ['saturday', 'sabado']];
+const dayFrom = (w) => DAY_WORDS.findIndex(l => l.includes(w.toLowerCase()));
+const DAY_RE = '(?:' + DAY_WORDS.flat().sort((a, b) => b.length - a.length).join('|') + ')';
+const MONTH_RE = '(jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|sept?(?:ember)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?|enero|pebrero|marso|abril|mayo|hunyo|hulyo|agosto|setyembre|oktubre|nobyembre|disyembre)';
+const PH_MONTHS = ['enero', 'pebrero', 'marso', 'abril', 'mayo', 'hunyo', 'hulyo', 'agosto', 'setyembre', 'oktubre', 'nobyembre', 'disyembre'];
+function readTask(raw, td) {
+  let text = ' ' + raw + ' ';
+  const out = { due: '', time: '', repeat: '', days: [], exam: false };
+  const take = (re, use) => { // use a match once, and take it out of the title
+    const m = text.match(new RegExp('(?<=\\s)' + re + '(?=[\\s,.!?])', 'i'));
+    if (!m || use(m) === false) return false;
+    text = text.slice(0, m.index) + ' ' + text.slice(m.index + m[0].length);
+    return true;
+  };
+  const real = (y, m, d) => { const x = new Date(y, m, d); return x.getMonth() === m && x.getDate() === d ? key(x) : ''; };
+  const upcoming = (m, d, y) => { const now = parse(td), k = real(y || now.getFullYear(), m, d); return !k ? '' : !y && k < td ? real(now.getFullYear() + 1, m, d) : k; };
+  const clock = (h, m, half) => { h = Number(h); m = Number(m || 0); if (m > 59 || h > 23 || (half && (h < 1 || h > 12))) return false; if (half) h = h % 12 + (half === 'pm' ? 12 : 0); out.time = pad(h) + ':' + pad(m); };
+  // repeats
+  take('(?:every|each)\\s*day|araw-araw|everyday|daily', () => { out.repeat = 'daily'; })
+  || take('(?:every\\s+)?weekdays?', () => { out.repeat = 'weekdays'; })
+  || take('(?:every|each|tuwing)\\s+(' + DAY_RE + '(?:(?:\\s*,\\s*|\\s+(?:and|at|&)\\s+|\\s*/\\s*)' + DAY_RE + ')*)', (m) => {
+    out.days = [...new Set(m[1].match(new RegExp(DAY_RE, 'gi')).map(dayFrom))];
+    out.repeat = out.days.length > 1 ? 'days' : 'weekly';
+  })
+  || take('every\\s+week|weekly', () => { out.repeat = 'weekly'; })
+  || take('every\\s+month|monthly|buwan-buwan', () => { out.repeat = 'monthly'; });
+  // times
+  take('(?:at\\s+|by\\s+)?(\\d{1,2})(?::(\\d{2}))?\\s?([ap])\\.?m\\.?', (m) => clock(m[1], m[2], m[3].toLowerCase() + 'm'))
+  || take('(?:alas|ala)[\\s-]+(\\d{1,2})(?::(\\d{2}))?\\s+(?:ng|sa)\\s+(umaga|tanghali|hapon|gabi)', (m) => clock(m[1], m[2], m[3].toLowerCase() === 'umaga' ? 'am' : 'pm'))
+  || take('at\\s+(\\d{1,2}):(\\d{2})', (m) => clock(m[1], m[2]))
+  || take('(?:at\\s+)?(?:12\\s?nn|noon)', () => { out.time = '12:00'; });
+  // days
+  take('(?:today|ngayon(?:g araw)?)', () => { out.due = td; })
+  || take('tonight|mamayang gabi', () => { out.due = td; if (!out.time) out.time = '20:00'; })
+  || take('tomorrow|tmrw|tmr|bukas', () => { out.due = addDays(td, 1); })
+  || take('sa makalawa', () => { out.due = addDays(td, 2); })
+  || take('next week|sa susunod na linggo', () => { out.due = addDays(td, 7); })
+  || take('in (\\d{1,3}) (day|week)s?', (m) => { out.due = addDays(td, Number(m[1]) * (m[2].toLowerCase() === 'week' ? 7 : 1)); })
+  || take('(?:on\\s+|by\\s+|due\\s+|sa\\s+)?' + MONTH_RE + '\\.?\\s+(\\d{1,2})(?:st|nd|rd|th)?(?:,?\\s+(20\\d{2}))?', (m) => {
+    const w = m[1].toLowerCase(), ph = PH_MONTHS.indexOf(w), i = ph >= 0 ? ph : MONTHS.findIndex(x => x.toLowerCase().startsWith(w.slice(0, 3)));
+    out.due = upcoming(i, Number(m[2]), Number(m[3]) || 0);
+    if (!out.due) return false;
+  })
+  || take('(?:on|by|due|sa)\\s+(\\d{1,2})/(\\d{1,2})(?:/(20\\d{2}))?', (m) => { out.due = upcoming(Number(m[1]) - 1, Number(m[2]), Number(m[3]) || 0); if (!out.due) return false; })
+  || (!out.days.length && take('(?:(on|by|this|due|sa|sa darating na|next|sa susunod na)\\s+)?(' + DAY_RE + ')', (m) => {
+    const w = m[2].toLowerCase(), lead = (m[1] || '').toLowerCase();
+    if (w === 'linggo' && !lead) return false; // "linggo" alone usually means week
+    const ahead = (dayFrom(w) - weekdayOf(td) + 7) % 7 || 7, monday = (weekdayOf(td) + 6) % 7;
+    out.due = addDays(td, ahead + (/next|susunod/.test(lead) && monday + ahead < 7 ? 7 : 0));
+  }));
+  // a repeat starts on its first matching day
+  if (out.days.length && !out.due) { let d = td; while (!out.days.includes(weekdayOf(d))) d = addDays(d, 1); out.due = d; }
+  if (out.repeat === 'weekdays' && !out.due) { let d = td; while ([0, 6].includes(weekdayOf(d))) d = addDays(d, 1); out.due = d; }
+  if (out.repeat === 'weekly') out.days = [];
+  if (out.time && !out.due) out.due = td;
+  if (/\b(exam|exams|quiz|midterms?|finals|pagsusulit)\b/i.test(raw) && !/\b(study|review|reviewer|prepare|for|para|aral|mag-aral|notes)\b/i.test(raw)) out.exam = true;
+  out.text = text.replace(/\s+/g, ' ').trim().replace(/(?:\s+(?:on|at|by|due|sa|ng|every|tuwing))+$/i, '').replace(/^[\s,.-]+|[\s,-]+$/g, '');
+  const mine = cats.find(c => !DEFAULT_CATS.some(d => d.n === c.n) && c.n.length > 2 && (' ' + raw.toLowerCase() + ' ').includes(' ' + c.n.toLowerCase() + ' '));
+  out.cat = mine ? mine.id : '';
+  return out.text && (out.due || out.repeat || out.exam || out.cat) ? out : null;
+}
+let ignored = ''; // text the person asked to keep as typed
+const heardNow = () => (editId || el.input.value.trim() === ignored ? null : readTask(el.input.value.trim(), today()));
+function renderHeard() {
+  const h = heardNow(), box = $('#heard');
+  box.hidden = !h;
+  if (!h) { box.textContent = ''; return; }
+  const d = h.due && parse(h.due), n = h.due ? daysBetween(today(), h.due) : 0;
+  const when = !h.due ? '' : n === 0 ? 'Today' : n === 1 ? 'Tomorrow' : WEEKDAYS[d.getDay()] + ', ' + dayName(h.due) + (d.getFullYear() !== parse(today()).getFullYear() ? ' ' + d.getFullYear() : '');
+  const bits = [when + (h.time ? (when ? ' at ' : '') + timeLabel(h.time) : ''), h.repeat && 'repeats ' + repeatLabel(h), h.exam && 'exam', h.cat && CATS[h.cat].n].filter(Boolean).join(', ');
+  box.innerHTML = '<span>' + esc(bits) + '</span><button type="button" class="link-btn">Keep as typed</button>';
+}
+el.input.addEventListener('input', () => { if (el.input.value.trim() !== ignored) ignored = ''; renderHeard(); });
+$('#heard').addEventListener('click', (e) => { if (e.target.closest('button')) { ignored = el.input.value.trim(); renderHeard(); el.input.focus(); } });
+
 function jumpToMonthOf(dateStr) {
   if (!dateStr) return;
   const d = parse(dateStr);
@@ -1022,7 +1098,15 @@ el.form.addEventListener('submit', (e) => {
   e.preventDefault();
   const text = el.input.value.trim();
   if (!text) { animate(el.form, 'shake'); el.input.focus(); return; }
-  const data = { text, cat: radio('cat') || firstCat(), pri: Number(radio('pri')) || 2, due: el.due.value || (el.time.value ? today() : ''), repeat: el.repeat.value,
+  const heard = heardNow();
+  if (heard) { // what was typed wins over the form
+    if (heard.due) el.due.value = heard.due;
+    if (heard.time) el.time.value = heard.time;
+    if (heard.repeat) { el.repeat.value = heard.repeat; showDays(heard.days); }
+    if (heard.exam) el.exam.checked = true;
+    if (heard.cat) pickCat(heard.cat);
+  }
+  const data = { text: heard ? heard.text : text, cat: radio('cat') || firstCat(), pri: Number(radio('pri')) || 2, due: el.due.value || (el.time.value ? today() : ''), repeat: el.repeat.value,
     time: el.time.value, exam: el.exam.checked, note: el.note.value.trim(), steps: draft.map(s => ({ t: s.t.trim(), d: s.d })).filter(s => s.t) };
   data.days = data.repeat === 'days' ? pickedDays() : [];
   if (data.repeat === 'days' && !data.days.length) data.days = [weekdayOf(data.due || today())];
@@ -1043,6 +1127,8 @@ el.form.addEventListener('submit', (e) => {
   const t = { id: newId(), done: false, doneAt: '', mins: 0, ...data };
   tasks.unshift(t);
   freshId = t.id;
+  ignored = '';
+  if (heard && heard.due) el.due.value = today(); // the next task starts fresh
   if (canPlan(t)) openRows.add(t.id); // so the study plan button is in view
   query = ''; el.search.value = '';
   if (catFilter !== 'all' && catFilter !== t.cat) catFilter = 'all';
@@ -1054,6 +1140,7 @@ el.form.addEventListener('submit', (e) => {
   syncQuickChips();
   persistAndRender();
   scrollFolderIntoView();
+  renderHeard();
   el.input.focus();
   animate(el.mochi, 'boing');
   if (canPlan(t)) say('an exam in ' + daysLeft(t) + ' days! want to plan study days?', 'curious', 5000);
@@ -1083,6 +1170,7 @@ function startEdit(id) {
   el.cancelEdit.hidden = false;
   $('#deleteTask').hidden = false;
   setDetails(true);
+  renderHeard();
   setView('tasks');
   syncQuickChips();
   el.form.scrollIntoView({ behavior: reduceMotion.matches ? 'auto' : 'smooth', block: 'center' });
@@ -1898,7 +1986,7 @@ classDlg.addEventListener('click', (e) => { if (e.target === classDlg) classDlg.
 const GUIDE = [
   { title: 'Welcome to Mochi’s Meadow', text: 'A cozy place to keep your tasks. Here is a quick look around.' },
   { view: 'tasks', meet: true, at: () => el.mochi, title: 'This is Mochi', text: 'She gives you task ideas and keeps you company. Go on, try these on her:' },
-  { view: 'tasks', at: () => el.form, title: 'Add a task', text: 'Type it, pick a day, then press Add. Open the menu beside the days for a category, time, steps, notes or repeat.' },
+  { view: 'tasks', at: () => el.form, title: 'Add a task', text: 'Type it, pick a day, then press Add. You can also type the day, like “Math quiz Friday 3pm”. Open the menu beside the days for a category, time, steps, notes or repeat.' },
   { view: 'tasks', at: () => $('.task', el.list) || el.tabs, title: 'Finish or change it', text: 'Tap the circle when it is done. Tap the words to edit or delete.' },
   { view: 'calendar', padY: 2, at: () => el.days, title: 'See your days', text: 'Tap a day to see its tasks or add one. Each dot is a task, and a red number means something is overdue.' },
   { view: 'focus', at: () => el.plotBox, title: 'Plant a seed to focus', text: 'Drag the seed deeper for a longer session, then press Start. It blooms when time is up.' },

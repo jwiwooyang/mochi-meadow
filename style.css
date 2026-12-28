@@ -198,6 +198,7 @@ select { -webkit-appearance: none; appearance: none; padding-right: 36px; text-o
 .composer.shake { animation: shake 300ms var(--ease); }
 @keyframes shake { 25% { transform: translateX(-6px); } 75% { transform: translateX(6px); } }
 .input-row { display: flex; gap: 10px; } #taskInput, #addButton { height: 54px; } #addButton .ic { display: none; }
+.heard { display: flex; flex-wrap: wrap; align-items: center; gap: 0 12px; margin: 6px 2px 0; font-weight: 700; } .heard .link-btn { font-size: 0.9rem; }
 .quick-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 2px 8px; margin-top: 8px; }
 .quick { display: flex; gap: 2px; margin-left: -4px; }
 .more-btn { display: inline-flex; align-items: center; gap: 4px; min-height: 44px; padding: 0 2px; background: none; border: 0; font-size: 0.95rem; font-weight: 700; color: var(--ink-2); }
