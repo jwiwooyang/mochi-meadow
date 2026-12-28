@@ -972,48 +972,82 @@ function keepAwake(on) { // stops a phone from sleeping mid-session, where the b
 }
 function startTimer() {
   if (timer.mode === 'focus' && fresh()) setZen(true);
-  timer.running = true;
   timer.endAt = Date.now() + timer.left * 1000;
+  runTimer();
+  saveTimer();
+}
+function runTimer() {
+  timer.running = true;
+  clearInterval(timer.id);
   timer.id = setInterval(tickTimer, 250);
   clearTimeout(talkTimer);
   keepAwake(true);
   showTimer(); restMood();
 }
 function stopTimer() { clearInterval(timer.id); timer.running = false; keepAwake(false); }
-function pauseTimer() { stopTimer(); showTimer(); restMood(); }
-function logMinutes(mins) {
-  focus[today()] = (focus[today()] || 0) + mins;
+function pauseTimer() { stopTimer(); showTimer(); restMood(); saveTimer(); }
+
+// the session is saved too, so a refresh or a closed tab does not lose it
+const TIMER_KEY = 'mochi-meadow-timer';
+function saveTimer() {
+  try {
+    localStorage.setItem(TIMER_KEY, JSON.stringify({ mode: timer.mode, total: timer.total, left: timer.left, running: timer.running, endAt: timer.endAt, len: Number(el.focusLen.value), task: el.focusTask.value }));
+  } catch (e) { /* the timer still works, it just will not survive a refresh */ }
+}
+function readTimer() { try { return JSON.parse(localStorage.getItem(TIMER_KEY)); } catch (e) { return null; } }
+function restoreTimer() {
+  const s = readTimer();
+  if (!s || !(s.total > 0) || !(s.left >= 0) || !(s.len >= 5 && s.len <= 60)) return;
+  stopTimer();
+  el.focusLen.value = s.len;
+  el.focusTask.value = tasks.some(t => t.id === s.task && !t.done) ? s.task : '';
+  Object.assign(timer, { mode: s.mode === 'break' ? 'break' : 'focus', total: s.total, left: s.left, endAt: s.endAt });
+  if (s.running && s.endAt > Date.now()) { timer.left = Math.round((s.endAt - Date.now()) / 1000); runTimer(); }
+  else if (s.running) { finishTimer(true); return; } // it ended while the page was closed
+  else if (timer.mode === 'break') toFocus();
+  showTimer();
+}
+function logMinutes(mins, day = today()) {
+  focus[day] = (focus[day] || 0) + mins;
   const t = tasks.find(x => x.id === el.focusTask.value);
   if (t) t.mins = (t.mins || 0) + mins;
 }
 function toFocus() { timer.mode = 'focus'; timer.total = timer.left = Number(el.focusLen.value) * 60; }
-function finishTimer() {
+function finishTimer(away) {
+  const other = readTimer();
+  if (other && other.endAt !== timer.endAt) { restoreTimer(); return; } // another tab already finished this one
   stopTimer();
   if (timer.mode === 'focus') {
     const mins = Math.round(timer.total / 60);
-    const td = today();
-    logMinutes(mins);
+    const td = away ? dateFmt.format(new Date(timer.endAt)) : today();
+    logMinutes(mins, td);
     (garden[td] = garden[td] || []).push({ k: kindFor(mins), m: mins });
     writeStore();
     timer.mode = 'break';
     timer.total = timer.left = 5 * 60;
-    burst(el.plotBox, true);
-    animate(el.mochi, 'boing');
-    say(pick(LINES.focusDone) + ' (+' + mins + ' min)', 'cheer', 4200);
+    if (away) { toFocus(); say('your flower bloomed while you were away! (+' + mins + ' min)', 'cheer', 6000); }
+    else {
+      burst(el.plotBox, true);
+      animate(el.mochi, 'boing');
+      say(pick(LINES.focusDone) + ' (+' + mins + ' min)', 'cheer', 4200);
+    }
     renderList(); renderGarden(true);
   } else {
     toFocus();
     say('break over. ready when you are!', 'happy', 3200);
   }
-  showTimer(); renderStats();
+  timer.endAt = 0;
+  showTimer(); renderStats(); saveTimer();
 }
+el.focusTask.addEventListener('change', saveTimer);
 el.focusGo.addEventListener('click', () => (timer.running ? pauseTimer() : startTimer()));
 el.focusReset.addEventListener('click', () => {
   const spent = timer.mode === 'focus' ? Math.floor((timer.total - timer.left) / 60) : 0;
   stopTimer();
   toFocus();
   setZen(false);
-  showTimer(); restMood();
+  timer.endAt = 0;
+  showTimer(); restMood(); saveTimer();
   if (spent) { // stopping early still counts the minutes, it just does not plant a flower
     logMinutes(spent); writeStore(); renderStats(); renderList();
     say(spent + (spent === 1 ? ' minute' : ' minutes') + ' still count!', 'happy');
@@ -1024,7 +1058,7 @@ el.focusReset.addEventListener('click', () => {
 function setLen(mins) {
   if (!fresh() || timer.mode !== 'focus') return;
   el.focusLen.value = mins;
-  toFocus(); showTimer();
+  toFocus(); showTimer(); saveTimer();
 }
 el.focusLen.addEventListener('input', () => {
   if (fresh() && timer.mode === 'focus') setLen(el.focusLen.value);
@@ -1211,6 +1245,7 @@ setInterval(() => {
 window.addEventListener('pagehide', writeStore);
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') writeStore(); });
 window.addEventListener('storage', (e) => {
+  if (e.key === TIMER_KEY && e.newValue) { restoreTimer(); return; }
   if (e.key !== STORE_KEY || !e.newValue) return;
   try {
     const d = JSON.parse(e.newValue);
@@ -1282,5 +1317,6 @@ renderAll();
 showTimer();
 restMood();
 scrollFolderIntoView();
+restoreTimer();
 writeStore();
 })();
