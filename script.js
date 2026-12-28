@@ -767,7 +767,7 @@ function onListChange(e) {
   } else {
     say(pick(LINES.undo), 'idle');
   }
-  if (!inView(t) || spawned) setTimeout(renderList, 380);
+  if (!inView(t) || spawned || dlgState) setTimeout(renderList, 380);
   else { el.clearDone.hidden = !tasks.some(x => x.done); }
   if (dlgState) setTimeout(renderDialog, 420);
 }
