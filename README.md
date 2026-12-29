@@ -20,6 +20,7 @@ A cozy, illustrated task planner built with plain HTML, CSS and JavaScript (no b
 - Type the day in the task: "Math quiz Friday 3pm", "every Mon and Wed", "bukas", "sa Lunes"
 - "Help me start": Mochi picks a task, gives one tiny first step and starts 5 minutes
 - Mochi's things: tasks, flowers and focus minutes unlock hats and meadow decorations. Nothing is for sale
+- A calendar file of your tasks and classes for Google, Apple or Outlook calendars
 - Steps, notes with links, and an optional time on any task
 - Your own categories: rename, recolor, add or delete them (up to 12)
 - Tap a task to edit or delete it

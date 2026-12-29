@@ -2095,6 +2095,62 @@ $('#things').addEventListener('click', (e) => {
   if (things.on.includes(x.id)) { animate(el.mochi, 'boing'); say(x.at ? 'ooh, that looks nice there!' : 'how do i look?', x.at ? 'happy' : 'shy', 2600); }
 });
 
+// ---------- calendar file (.ics) for Google, Apple and Outlook ----------
+const ICS_DAY = ['SU', 'MO', 'TU', 'WE', 'TH', 'FR', 'SA'];
+function icsText() {
+  const flat = (s) => s.replace(/-/g, ''), at = (d, t) => flat(d) + 'T' + t.replace(':', '') + '00';
+  const clean = (s) => String(s).replace(/\\/g, '\\\\').replace(/\r?\n/g, '\\n').replace(/([,;])/g, '\\$1');
+  const later = (d, t, mins) => { const n = toMins(t) + mins; return n < 1440 ? [d, pad(Math.floor(n / 60)) + ':' + pad(n % 60)] : [addDays(d, 1), pad(Math.floor((n - 1440) / 60)) + ':' + pad(n % 60)]; };
+  const stamp = new Date().toISOString().replace(/[-:]|\.\d+/g, '');
+  const rule = (t) => {
+    const dom = t.dom || Number(t.due.slice(8));
+    return { daily: 'FREQ=DAILY', weekdays: 'FREQ=WEEKLY;BYDAY=MO,TU,WE,TH,FR', weekly: 'FREQ=WEEKLY', days: 'FREQ=WEEKLY;BYDAY=' + (t.days || []).map(d => ICS_DAY[d]).join(','),
+      monthly: 'FREQ=MONTHLY;' + (dom > 28 ? 'BYMONTHDAY=' + Array.from({ length: dom - 27 }, (_, i) => 28 + i).join(',') + ';BYSETPOS=-1' : 'BYMONTHDAY=' + dom) }[t.repeat];
+  };
+  const out = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Mochis Meadow//Planner//EN', 'CALSCALE:GREGORIAN', 'X-WR-CALNAME:Mochi\'s Meadow',
+    'BEGIN:VTIMEZONE', 'TZID:' + TZ, 'BEGIN:STANDARD', 'DTSTART:19700101T000000', 'TZOFFSETFROM:+0800', 'TZOFFSETTO:+0800', 'TZNAME:PST', 'END:STANDARD', 'END:VTIMEZONE'];
+  const add = (id, title, day, time, mins, rrule, extra, warn) => {
+    out.push('BEGIN:VEVENT', 'UID:' + id + '@mochi-meadow', 'DTSTAMP:' + stamp, 'SUMMARY:' + clean(title));
+    if (time) { const [d2, t2] = later(day, time, mins); out.push('DTSTART;TZID=' + TZ + ':' + at(day, time), 'DTEND;TZID=' + TZ + ':' + at(d2, t2)); }
+    else out.push('DTSTART;VALUE=DATE:' + flat(day), 'DTEND;VALUE=DATE:' + flat(addDays(day, 1)));
+    if (rrule) out.push('RRULE:' + rrule);
+    out.push(...extra);
+    if (warn) out.push('BEGIN:VALARM', 'ACTION:DISPLAY', 'DESCRIPTION:' + clean(title), 'TRIGGER:-PT' + warn + 'M', 'END:VALARM');
+    out.push('END:VEVENT');
+  };
+  tasks.filter(t => !t.done && t.due).forEach(t => {
+    const note = [t.note || '', ...(t.steps || []).map(s => (s.d ? '[x] ' : '[ ] ') + s.t)].filter(Boolean).join('\n');
+    add(t.id, (t.exam ? 'Exam: ' : '') + t.text, t.due, t.time, t.exam ? 60 : 30, t.repeat !== 'none' && rule(t), note ? ['DESCRIPTION:' + clean(note)] : [], t.time ? 30 : 0);
+  });
+  classes.forEach(c => {
+    let d = today();
+    while (!c.days.includes(weekdayOf(d))) d = addDays(d, 1);
+    add('class-' + c.id, c.n, d, c.start, toMins(c.end) - toMins(c.start), 'FREQ=WEEKLY;BYDAY=' + c.days.map(x => ICS_DAY[x]).join(','), c.room ? ['LOCATION:' + clean(c.room)] : [], 10);
+  });
+  out.push('END:VCALENDAR');
+  // the format allows 75 bytes a line, so longer ones continue on the next
+  const enc = new TextEncoder();
+  return out.map(line => {
+    let rows = '', row = '';
+    for (const ch of line) { if (enc.encode(row + ch).length > 73) { rows += row + '\r\n '; row = ''; } row += ch; }
+    return rows + row;
+  }).join('\r\n') + '\r\n';
+}
+function download(blob, name) {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = name;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+$('#icsBtn').addEventListener('click', () => {
+  const help = $('#installHelp');
+  help.hidden = false;
+  if (!classes.length && !tasks.some(t => !t.done && t.due)) { help.textContent = 'Add a task with a date or a class first.'; return; }
+  download(new Blob([icsText()], { type: 'text/calendar;charset=utf-8' }), 'mochi-meadow.ics');
+  help.textContent = 'On a phone or Mac, open the file to add it. For Google Calendar, use Settings, then Import, on a computer. It is a copy, so make a new file after big changes.';
+});
+
 // ---------- how to use ----------
 const GUIDE = [
   { title: 'Welcome to Mochi’s Meadow', text: 'A cozy place to keep your tasks. Here is a quick look around.' },
