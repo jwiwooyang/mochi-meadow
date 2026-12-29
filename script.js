@@ -133,10 +133,12 @@ let classes = cleanClasses(saved && saved.classes);
 const words = (v) => (Array.isArray(v) ? v : []).filter(x => typeof x === 'string' && /^[\w-]{1,20}$/.test(x));
 const cleanThings = (o) => ({ got: words(o && o.got), on: words(o && o.on) });
 let things = cleanThings(saved && saved.things);
+let letterSeen = (saved && saved.letterSeen) || ''; // the week of the last letter that was read
+const since = (saved && saved.since) || (saved ? '2026-01-01' : today()); // so new people do not get a letter about a week they were not here
 function logDone(day, n) { doneLog[day] = Math.max(0, (doneLog[day] || 0) + n); if (!doneLog[day]) delete doneLog[day]; }
 
 // everything that is saved, undone, exported and shared between tabs
-function allState() { return { tasks, focus, garden, cats, doneLog, focusCats, classes, things }; }
+function allState() { return { tasks, focus, garden, cats, doneLog, focusCats, classes, things, letterSeen, since }; }
 function takeState(d) {
   tasks = d.tasks;
   focus = d.focus || {};
@@ -146,6 +148,7 @@ function takeState(d) {
   focusCats = cleanSplit(d.focusCats);
   classes = cleanClasses(d.classes);
   things = cleanThings(d.things);
+  letterSeen = d.letterSeen || letterSeen;
   adoptStrays();
 }
 function adoptStrays() { tasks.forEach(t => { if (!CATS[t.cat]) t.cat = firstCat(); }); }
@@ -224,6 +227,7 @@ function restMood() {
   const td = today();
   const soon = nextClass();
   if (soon && soon.mins <= 60) { setMood('curious'); setBubble(soon.c.n + (soon.mins > 0 ? ' in ' + soon.mins + ' min' : ' is starting') + (soon.c.room ? ', ' + soon.c.room : '') + '.'); return; }
+  if (letterReady()) { setMood('love'); setBubble('i wrote you a letter. tap me!'); return; }
   const open = tasks.filter(t => !t.done);
   const late = open.filter(t => t.due && t.due < td).length;
   const dueToday = open.filter(t => t.due === td).length;
@@ -273,6 +277,7 @@ function nextUp() {
     .sort((a, b) => (b.pri - a.pri) || (a.due || '9999').localeCompare(b.due || '9999'));
 }
 function poke() {
+  if (!meeting && !timer.running && letterReady()) { openLetter(); return; }
   const now = Date.now();
   taps = taps.filter(t => now - t < 2200).concat(now);
   played(taps.length >= 5 ? 'dizzy' : 'tap');
@@ -585,6 +590,7 @@ const compact = window.matchMedia('(max-width: 899px)'); // phones and small tab
 let weekOff = 0, weekMode = 'tasks'; // how many weeks back, and what the bars show
 const duration = (m) => (m >= 60 ? Math.floor(m / 60) + ' h ' : '') + (m % 60 || m < 60 ? m % 60 + ' min' : '').trim();
 function renderWeek() {
+  $('#letterBtn').hidden = since > addDays(letterWeek(), 5);
   const td = today(), from = weekMode === 'focus' ? focus : doneLog;
   const cols = Array.from({ length: 7 }, (_, i) => addDays(td, weekOff * 7 - 6 + i)).map(k => ({ k, n: from[k] || 0, label: WEEKDAYS[weekdayOf(k)] }));
   const max = Math.max(weekMode === 'focus' ? 25 : 2, ...cols.map(c => c.n)), sum = cols.reduce((n, c) => n + c.n, 0);
@@ -2149,6 +2155,83 @@ $('#icsBtn').addEventListener('click', () => {
   if (!classes.length && !tasks.some(t => !t.done && t.due)) { help.textContent = 'Add a task with a date or a class first.'; return; }
   download(new Blob([icsText()], { type: 'text/calendar;charset=utf-8' }), 'mochi-meadow.ics');
   help.textContent = 'On a phone or Mac, open the file to add it. For Google Calendar, use Settings, then Import, on a computer. It is a copy, so make a new file after big changes.';
+});
+
+// ---------- weekly letter ----------
+const mondayOf = (d) => addDays(d, -((weekdayOf(d) + 6) % 7));
+function letterWeek() { // Monday to Sunday; the letter comes on Sunday at 5 PM
+  const td = today(), mon = mondayOf(td);
+  return weekdayOf(td) === 0 && manilaNow().h >= 17 ? mon : addDays(mon, -7);
+}
+const letterReady = () => { const w = letterWeek(); return letterSeen !== w && since <= addDays(w, 5); };
+function weekStats(mon) {
+  const days = Array.from({ length: 7 }, (_, i) => addDays(mon, i)), by = {};
+  days.forEach(d => Object.entries(focusCats[d] || {}).forEach(([id, m]) => { if (CATS[id]) by[id] = (by[id] || 0) + m; }));
+  const best = days.reduce((a, d) => ((doneLog[d] || 0) > (doneLog[a] || 0) ? d : a), days[0]), top = Object.entries(by).sort((a, b) => b[1] - a[1])[0];
+  return { done: days.reduce((n, d) => n + (doneLog[d] || 0), 0), mins: days.reduce((n, d) => n + (focus[d] || 0), 0), flowers: days.flatMap(d => garden[d] || []).filter(f => KINDS[f.k]), active: days.filter(activeDay).length, best, top: top ? CATS[top[0]].n : '' };
+}
+const plural = (n, one, many) => n + ' ' + (n === 1 ? one : many);
+function letterLines(mon) {
+  const s = weekStats(mon), last = weekStats(addDays(mon, -7)), out = [];
+  if (!s.done && !s.mins) return ['It was a quiet week, and that is okay. Rest counts too.', 'When you are ready, we can start with one tiny thing. I will be right here.'];
+  if (s.done) out.push('You finished ' + plural(s.done, 'task', 'tasks') + ' this week' + (s.done > 2 ? ', and ' + FULLDAYS[weekdayOf(s.best)] + ' was your busiest day' : '') + '.' + (s.done > last.done && last.done ? ' That is more than last week!' : ''));
+  if (s.mins) out.push('We focused for ' + duration(s.mins) + (s.top ? ', mostly on ' + s.top : '') + (s.flowers.length ? ', and grew ' + plural(s.flowers.length, 'flower', 'flowers') : '') + '.');
+  out.push(s.active >= 5 ? 'You showed up on ' + s.active + ' days. Please rest a little too.' : s.active > 1 ? 'You showed up on ' + s.active + ' days. I noticed every one.' : 'One good day still counts. I am proud of you.');
+  return out;
+}
+const letterDlg = $('#letterDialog');
+function openLetter() {
+  const w = letterWeek();
+  letterSeen = w;
+  writeStore();
+  $('#letterDates').textContent = dayName(w) + ' to ' + dayName(addDays(w, 6));
+  $('#letterTitle').textContent = 'A letter for you';
+  $('#letterBody').replaceChildren(...letterLines(w).map(t => { const p = document.createElement('p'); p.textContent = t; return p; }));
+  letterDlg.showModal();
+  restMood();
+}
+$('#letterBtn').addEventListener('click', openLetter);
+$('#letterClose').addEventListener('click', () => letterDlg.close());
+letterDlg.addEventListener('click', (e) => { if (e.target === letterDlg) letterDlg.close(); });
+
+// the picture has totals only, so it is safe to share
+async function letterImage(mon) {
+  const s = weekStats(mon), W = 1080, H = 1350, c = document.createElement('canvas'), g = c.getContext('2d');
+  c.width = W; c.height = H;
+  const css = getComputedStyle(document.documentElement), v = (n) => css.getPropertyValue(n).trim();
+  const defs = ['m-body', 'm-leaf', 'm-blush', 'f-gold', 'f-pink', 'f-hot', 'f-blue', 'f-leaf'].map(id => document.getElementById(id)).filter(Boolean).map(n => n.outerHTML).join('');
+  const draw = (inner, box, x, y, w, h) => new Promise((ok) => {
+    const i = new Image();
+    i.onload = () => { g.drawImage(i, x, y, w, h); ok(); };
+    i.onerror = ok;
+    i.src = 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="' + w + '" height="' + h + '" viewBox="' + box + '"><defs>' + defs + '</defs>' + inner + '</svg>');
+  });
+  const fill = (y0, y1, stops) => { const l = g.createLinearGradient(0, y0, 0, y1); stops.forEach((x, i) => l.addColorStop(i / (stops.length - 1), x)); return l; };
+  g.fillStyle = fill(0, 900, [v('--sky-1'), v('--sky-2'), v('--sky-3')]); g.fillRect(0, 0, W, 960);
+  g.fillStyle = v('--hill-mid'); g.beginPath(); g.moveTo(0, 850); g.bezierCurveTo(260, 740, 620, 780, W, 870); g.lineTo(W, 1000); g.lineTo(0, 1000); g.fill();
+  g.fillStyle = fill(960, H, [v('--soil-1'), v('--soil-3')]); g.fillRect(0, 940, W, H - 940);
+  g.fillStyle = v('--grass'); g.beginPath(); g.moveTo(0, 880); g.lineTo(W, 880); g.lineTo(W, 950);
+  for (let x = W; x > 0; x -= 40) g.quadraticCurveTo(x - 20, 1012, x - 40, 950);
+  g.fill();
+  await document.fonts.load('800 90px "Baloo 2"'); await document.fonts.load('700 40px "Quicksand"');
+  g.textAlign = 'center';
+  g.fillStyle = v('--title'); g.font = '800 92px "Baloo 2"'; g.fillText('My week in the meadow', W / 2, 150);
+  g.font = '700 42px "Quicksand"'; g.fillText(dayName(mon) + ' to ' + dayName(addDays(mon, 6)), W / 2, 218);
+  const row = s.flowers.slice(-14), step = Math.min(104, 290 / Math.ceil(row.length / 2)); // half on each side of Mochi
+  for (let i = 0; i < row.length; i++) { const n = Math.floor(i / 2), x = i % 2 ? 790 + n * step : 290 - n * step; await draw(flowerArt(row[i].k), '-36 -82 72 90', x - 58, 762, 116, 145); }
+  await draw($('#mochi-art').innerHTML + $('#wear').innerHTML, '0 -10 120 125', W / 2 - 210, 482, 420, 437);
+  const cells = [[s.done, s.done === 1 ? 'task done' : 'tasks done'], [s.mins >= 60 ? (s.mins / 60).toFixed(1).replace('.0', '') : s.mins, s.mins >= 60 ? 'hours focused' : 'minutes focused'], [s.flowers.length, s.flowers.length === 1 ? 'flower grown' : 'flowers grown']];
+  g.fillStyle = v('--on-soil');
+  cells.forEach(([n, t], i) => { const x = W / 6 * (i * 2 + 1); g.font = '800 120px "Baloo 2"'; g.fillText(n, x, 1160); g.font = '700 36px "Quicksand"'; g.fillText(t, x, 1212); });
+  g.globalAlpha = 0.85; g.font = '700 34px "Quicksand"'; g.fillText('Mochi’s Meadow', W / 2, 1306);
+  return new Promise(ok => c.toBlob(ok, 'image/png'));
+}
+$('#letterSave').addEventListener('click', async () => {
+  const w = letterWeek(), blob = await letterImage(w), name = 'my-week-' + w + '.png', file = new File([blob], name, { type: 'image/png' });
+  if (matchMedia('(pointer: coarse)').matches && navigator.canShare && navigator.canShare({ files: [file] })) {
+    try { await navigator.share({ files: [file] }); return; } catch (e) { if (e.name === 'AbortError') return; }
+  }
+  download(blob, name);
 });
 
 // ---------- how to use ----------

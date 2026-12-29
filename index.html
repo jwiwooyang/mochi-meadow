@@ -407,6 +407,7 @@
           <div class="week" id="week"></div>
           <ul class="week-cats" id="weekCats" hidden></ul>
           <p class="week-note" id="weekNote"></p>
+          <button type="button" class="link-btn letter-btn" id="letterBtn" hidden>Read Mochi's letter</button>
         </section>
 
       <section class="sheet mix-sheet" aria-label="Task balance">
@@ -517,6 +518,14 @@
       <h2 id="startTask"></h2>
       <p id="startStep"></p>
       <div class="cat-foot"><button type="button" class="btn-soft" id="startOther">Pick another</button><button type="button" class="btn-main" id="startGo">Start 5 minutes</button></div>
+    </div>
+  </dialog>
+
+  <dialog class="dlg letter-dlg" id="letterDialog" aria-labelledby="letterTitle">
+    <div class="dlg-card">
+      <header class="dlg-head"><div><p class="dlg-kicker" id="letterDates"></p><h2 id="letterTitle"></h2></div><button type="button" class="icon-btn" id="letterClose" aria-label="Close"><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg></button></header>
+      <div class="letter" id="letterBody"></div>
+      <div class="cat-foot"><p class="letter-sign">Love, Mochi</p><button type="button" class="btn-main push" id="letterSave">Save as image</button></div>
     </div>
   </dialog>
 
