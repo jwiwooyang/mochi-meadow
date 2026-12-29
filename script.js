@@ -133,12 +133,14 @@ let classes = cleanClasses(saved && saved.classes);
 const words = (v) => (Array.isArray(v) ? v : []).filter(x => typeof x === 'string' && /^[\w-]{1,20}$/.test(x));
 const cleanThings = (o) => ({ got: words(o && o.got), on: words(o && o.on) });
 let things = cleanThings(saved && saved.things);
+const cleanPrefs = (p) => ({ lang: p && p.lang === 'tl' ? 'tl' : 'en', rain: p && ['on', 'off'].includes(p.rain) ? p.rain : 'season', hol: !(p && p.hol === false) });
+let prefs = cleanPrefs(saved && saved.prefs);
 let letterSeen = (saved && saved.letterSeen) || ''; // the week of the last letter that was read
 const since = (saved && saved.since) || (saved ? '2026-01-01' : today()); // so new people do not get a letter about a week they were not here
 function logDone(day, n) { doneLog[day] = Math.max(0, (doneLog[day] || 0) + n); if (!doneLog[day]) delete doneLog[day]; }
 
 // everything that is saved, undone, exported and shared between tabs
-function allState() { return { tasks, focus, garden, cats, doneLog, focusCats, classes, things, letterSeen, since }; }
+function allState() { return { tasks, focus, garden, cats, doneLog, focusCats, classes, things, letterSeen, since, prefs }; }
 function takeState(d) {
   tasks = d.tasks;
   focus = d.focus || {};
@@ -149,6 +151,8 @@ function takeState(d) {
   classes = cleanClasses(d.classes);
   things = cleanThings(d.things);
   letterSeen = d.letterSeen || letterSeen;
+  prefs = cleanPrefs(d.prefs || prefs);
+  applyPrefs();
   adoptStrays();
 }
 function adoptStrays() { tasks.forEach(t => { if (!CATS[t.cat]) t.cat = firstCat(); }); }
@@ -206,7 +210,7 @@ function setMood(mood) {
   el.mouth.setAttribute('d', MOUTHS[mood]);
 }
 function setBubble(text, animateIt) {
-  el.bubble.textContent = text;
+  el.bubble.textContent = speak(text);
   if (animateIt && !reduceMotion.matches) {
     el.bubble.classList.remove('talk');
     void el.bubble.offsetWidth;
@@ -236,6 +240,7 @@ function restMood() {
   else if (open.some(t => t.exam && t.due === td)) { setMood('proud'); setBubble('exam day! breathe. you know this.'); }
   else if (dueToday) { setMood('idle'); setBubble(dueToday + (dueToday === 1 ? ' thing' : ' things') + ' for today. you got this!'); }
   else if (!open.length) { setMood('happy'); setBubble('all clear! snack time?'); }
+  else if (document.documentElement.dataset.rain === 'on') { setMood('shy'); setBubble('it is raining. cozy study day?'); }
   else { setMood('idle'); setBubble('nothing due today. peek at the calendar?'); }
 }
 function animate(node, cls) {
@@ -577,8 +582,8 @@ function renderCalendar() {
     b.type = 'button';
     b.dataset.date = k;
     b.className = 'day' + (d.getMonth() !== viewM ? ' dim' : '') + (k === td ? ' today' : '') + (k === picked ? ' sel' : '')
-      + (open.length && k < td ? ' late' : '') + (here.length && !open.length ? ' clear' : '');
-    b.setAttribute('aria-label', WEEKDAYS[d.getDay()] + ' ' + d.getDate() + ' ' + MONTHS[d.getMonth()] + ', ' + here.length + (here.length === 1 ? ' task' : ' tasks'));
+      + (open.length && k < td ? ' late' : '') + (here.length && !open.length ? ' clear' : '') + (holiday(k) ? ' hol' : '');
+    b.setAttribute('aria-label', WEEKDAYS[d.getDay()] + ' ' + d.getDate() + ' ' + MONTHS[d.getMonth()] + ', ' + here.length + (here.length === 1 ? ' task' : ' tasks') + (holiday(k) ? ', ' + holiday(k) : ''));
     b.setAttribute('aria-pressed', k === picked ? 'true' : 'false');
     b.innerHTML = '<span class="n">' + d.getDate() + '</span><span class="st">' + shown.map(t => dotHTML(t.cat)).join('') + (extra > 0 ? '<em>+' + extra + '</em>' : '') + '</span>';
     cells.push(b);
@@ -842,6 +847,7 @@ function renderDialog() {
   if (type === 'day') {
     const d = parse(k), diff = daysBetween(td, k);
     el.dlgKicker.textContent = diff === 0 ? 'Today' : diff === 1 ? 'Tomorrow' : diff === -1 ? 'Yesterday' : FULLDAYS[d.getDay()];
+    if (holiday(k)) el.dlgKicker.textContent += ', ' + holiday(k);
     el.dlgTitle.textContent = MONTHS[d.getMonth()] + ' ' + d.getDate() + ', ' + d.getFullYear();
   } else {
     const [y, m] = k.split('-').map(Number);
@@ -1423,7 +1429,8 @@ const fresh = () => !timer.running && timer.left === timer.total;
 
 
 const GROW_LINES = ['Roots first. One thing at a time.', 'Look, it is getting taller!', 'You two are doing great.', 'Almost there. Petals are coming.'];
-function focusText() {
+const focusText = () => speak(focusLineText());
+function focusLineText() {
   const mins = timer.total / 60;
   if (timer.mode === 'break') return timer.running ? 'Stretch, sip some water, rest your eyes.' : 'It bloomed! Take a 5 minute break?';
   if (timer.running) return GROW_LINES[Math.min(3, Math.floor((1 - timer.left / timer.total) * 4))];
@@ -1846,7 +1853,7 @@ setInterval(() => {
   const state = classState(); // the "now" and "next" marks follow the clock
   if (state !== lastState) { lastState = state; renderClasses(); if (!asleep) restMood(); }
   const td = today();
-  if (td !== lastDay) { if (!editId && el.due.value === lastDay) { el.due.value = td; syncQuickChips(); } lastDay = td; renderAll(); restMood(); }
+  if (td !== lastDay) { if (!editId && el.due.value === lastDay) { el.due.value = td; syncQuickChips(); } lastDay = td; applyPrefs(); renderAll(); restMood(); }
 }, 30000);
 
 // ---------- saving: backup + safety nets ----------
@@ -1948,9 +1955,10 @@ function renderClasses() {
   $$('#classMode button').forEach(b => { const on = b.dataset.mode === classMode; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
   const list = (day, live) => '<ul class="classes">' + classesOn(day).map(c => classRow(c, live)).join('') + '</ul>';
   const td = weekdayOf(today());
-  $('#classList').innerHTML = !classes.length ? '<p class="soft-empty">Add your subjects to see them here each day.</p>'
+  const off = holiday(today());
+  $('#classList').innerHTML = (classes.length && off && classMode === 'today' ? '<p class="things-note" style="margin-top:0">Today is ' + off + '. Check if your classes push through.</p>' : '') + (!classes.length ? '<p class="soft-empty">Add your subjects to see them here each day.</p>'
     : classMode === 'today' ? (classesOn(td).length ? list(td, true) : '<p class="soft-empty">No classes today.</p>')
-    : [1, 2, 3, 4, 5, 6, 0].filter(d => classesOn(d).length).map(d => '<h3 class="classes-day">' + FULLDAYS[d] + '</h3>' + list(d, d === td)).join('');
+    : [1, 2, 3, 4, 5, 6, 0].filter(d => classesOn(d).length).map(d => '<h3 class="classes-day">' + FULLDAYS[d] + '</h3>' + list(d, d === td)).join(''));
 }
 $('#classMode').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) { classMode = b.dataset.mode; renderClasses(); balance(); } });
 $('#classDays').innerHTML = [1, 2, 3, 4, 5, 6, 0].map(d => '<label><input type="checkbox" value="' + d + '"><span>' + WEEKDAYS[d] + '</span></label>').join('');
@@ -2186,7 +2194,7 @@ function openLetter() {
   writeStore();
   $('#letterDates').textContent = dayName(w) + ' to ' + dayName(addDays(w, 6));
   $('#letterTitle').textContent = 'A letter for you';
-  $('#letterBody').replaceChildren(...letterLines(w).map(t => { const p = document.createElement('p'); p.textContent = t; return p; }));
+  $('#letterBody').replaceChildren(...(prefs.lang === 'tl' ? letterTaglish(w) : letterLines(w)).map(t => { const p = document.createElement('p'); p.textContent = t; return p; }));
   letterDlg.showModal();
   restMood();
 }
@@ -2233,6 +2241,91 @@ $('#letterSave').addEventListener('click', async () => {
   }
   download(blob, name);
 });
+
+// ---------- Philippine holidays ----------
+// Proclamation No. 1006 (rest of 2026) and No. 1427 (2027). Eid'l Fitr and Eid'l Adha are proclaimed later.
+const HOLIDAYS = {
+  '2026-12-24': 'Christmas Eve', '2026-12-25': 'Christmas Day', '2026-12-30': 'Rizal Day', '2026-12-31': 'Last Day of the Year',
+  '2027-01-01': 'New Year’s Day', '2027-02-06': 'Chinese New Year', '2027-03-25': 'Maundy Thursday', '2027-03-26': 'Good Friday', '2027-03-27': 'Black Saturday', '2027-04-09': 'Araw ng Kagitingan',
+  '2027-05-01': 'Labor Day', '2027-06-12': 'Independence Day', '2027-08-21': 'Ninoy Aquino Day', '2027-08-30': 'National Heroes Day', '2027-11-01': 'All Saints’ Day', '2027-11-02': 'All Souls’ Day',
+  '2027-11-30': 'Bonifacio Day', '2027-12-08': 'Immaculate Conception', '2027-12-24': 'Christmas Eve', '2027-12-25': 'Christmas Day', '2027-12-30': 'Rizal Day', '2027-12-31': 'Last Day of the Year'
+};
+const holiday = (d) => (prefs.hol && HOLIDAYS[d]) || '';
+
+// ---------- Taglish ----------
+const TAGLISH = {
+  'ooh, noted!': 'uy, noted!', 'tucked in!': 'ayan, nakalista na!', 'on the list it goes!': 'sa listahan na ’yan!', 'updated!': 'updated na!', 'all fixed up.': 'ayos na ulit.',
+  'yay, one down!': 'yay, isa na ang tapos!', 'look at you go!': 'galing mo naman!', 'tiny win, big sparkle!': 'maliit na panalo, malaking saya!', 'crossed off!': 'tapos na ’yan!',
+  'the whole day is done?! treat time!': 'tapos lahat today?! deserve mo ng treat!', 'everything for today? wow!': 'lahat for today? wow!', 'back on the list it goes.': 'balik muna sa listahan.', 'oops, un-done!': 'ay, hindi pa pala!',
+  'poof! gone.': 'poof! wala na.', 'swept away!': 'nawalis na!', 'hehe, that tickles!': 'hehe, nakikiliti ako!', 'hehe, more please!': 'hehe, isa pa please!', 'so cozy…': 'ang sarap naman…', 'i like you!': 'ang bait mo!',
+  'whoa, the meadow is spinning!': 'hala, umiikot ang meadow!', 'wobble wobble…': 'nahihilo ako…', 'eep! i can see the whole meadow!': 'eep! kita ko ang buong meadow!', 'wheee, so high up!': 'wheee, ang taas!',
+  'oof! soft landing.': 'oof! buti malambot.', 'boing! again?': 'boing! isa pa?', 'oh! you are back!': 'uy! nandito ka na ulit!', 'i was not napping!': 'hindi ako tulog ha!',
+  'shh… studying with you.': 'shh… sabay tayong mag-aral.', 'zzz… tuck something in?': 'zzz… may ilalagay ka ba?', 'psst, 1 thing is overdue.': 'psst, may 1 na overdue.', '1 thing for today. you got this!': '1 lang ang gagawin today. kaya mo ’yan!',
+  'all clear! snack time?': 'wala nang gagawin! snack muna?', 'nothing due today. peek at the calendar?': 'walang due today. silip tayo sa calendar?', 'it is raining. cozy study day?': 'umuulan. sarap mag-aral nang naka-kumot?',
+  'exam day! breathe. you know this.': 'exam day! hinga muna. kaya mo ’yan.', 'study days are set. we can do this!': 'set na ang review days. kaya natin ’to!', 'all steps done! tick it off?': 'tapos lahat ng steps! i-check mo na?',
+  'phew, brought back!': 'phew, naibalik ko!', 'fresh start for those!': 'bagong simula ulit!', 'fresh start! the meadow is yours.': 'bagong simula! sa ’yo na ang meadow.', 'nothing to start. you are free!': 'walang kailangang simulan. free ka!',
+  'break over. ready when you are!': 'tapos na ang break. ready ka na?', 'i wrote you a letter. tap me!': 'may sulat ako sa ’yo. i-tap mo ako!', 'how do i look?': 'bagay ba sa ’kin?', 'ooh, that looks nice there!': 'uy, bagay diyan!',
+  'hi, i am Mochi! play with me?': 'hi, ako si Mochi! laro tayo?', 'we are best friends now!': 'best friends na tayo!',
+  'Roots first. One thing at a time.': 'Ugat muna. Isa-isa lang.', 'Look, it is getting taller!': 'Tingnan mo, tumatangkad na!', 'You two are doing great.': 'Ang galing ninyong dalawa.', 'Almost there. Petals are coming.': 'Malapit na. Parating na ang petals.',
+  'Paused. Your flower is waiting.': 'Naka-pause. Naghihintay ang bulaklak mo.', 'It bloomed! Take a 5 minute break?': 'Namulaklak na! Break muna ng 5 minutes?', 'Stretch, sip some water, rest your eyes.': 'Mag-stretch, uminom ng tubig, ipahinga ang mata.'
+};
+const TAGLISH_FORMS = [
+  [/^psst, (\d+) things are overdue\.$/, 'psst, may $1 na overdue.'], [/^(\d+) things for today\. you got this!$/, '$1 ang gagawin today. kaya mo ’yan!'], [/^how about “(.+)”\?$/, 'try natin ’tong “$1”?'],
+  [/^an exam in (\d+) days! want to plan study days\?$/, 'exam na in $1 days! mag-plan tayo ng review?'], [/^done! next one is set for (.+)\.$/, 'tapos na! ang susunod: $1.'], [/^(.+) is starting(, .+)?\.$/, 'magsisimula na ang $1$2.'],
+  [/^session complete! stretch time\.(.*)$/, 'tapos ang session! stretch muna.$1'], [/^that was a good one!(.*)$/, 'ang galing ng focus mo!$1'], [/^(\d+) minutes? still counts?!$/, 'counted pa rin ang $1 min!'], [/^your flower bloomed while you were away!(.*)$/, 'namulaklak ang bulaklak mo habang wala ka!$1'],
+  [/^you unlocked the (.+)!$/, 'na-unlock mo ang $1!'], [/^you unlocked (\d+) things for me!$/, 'na-unlock mo ang $1 na gamit para sa ’kin!'], [/^(.+) is on your schedule!$/, 'nasa schedule mo na ang $1!'],
+  [/^Drag the seed\. (\d+) minutes grows a (.+)\.$/, 'I-drag ang seed. $2 ang tutubo sa $1 minutes.']
+];
+function speak(s) {
+  if (prefs.lang !== 'tl') return s;
+  if (TAGLISH[s]) return TAGLISH[s];
+  const f = TAGLISH_FORMS.find(([re]) => re.test(s));
+  return f ? s.replace(f[0], f[1]) : s;
+}
+const LABELS = { 'To-do pile': 'Mga gagawin', 'Coming up': 'Malapit na', 'Classes': 'Mga klase', 'Your garden': 'Garden mo', 'Your balance': 'Balanse mo', 'Your year': 'Taon mo', 'Mochi\'s things': 'Mga gamit ni Mochi', 'Help me start': 'Tulungan mo akong magsimula', 'Add a class': 'Magdagdag ng klase',
+  'your tiny planner': 'ang maliit mong planner', 'Made for tiny wins.': 'Para sa maliliit na panalo.', 'Finish tasks and focus sessions to unlock more. What you unlock is yours for good.': 'Tapusin ang tasks at focus sessions para may ma-unlock. Sa ’yo na ang mga ito habambuhay.' };
+function letterTaglish(mon) {
+  const s = weekStats(mon), last = weekStats(addDays(mon, -7)), out = [];
+  if (!s.done && !s.mins) return ['Tahimik ang linggong ito, at okay lang ’yon. Kasama rin ang pahinga.', 'Kapag ready ka na, magsimula tayo sa isang maliit na bagay. Nandito lang ako.'];
+  if (s.done) out.push('Natapos mo ang ' + plural(s.done, 'task', 'tasks') + ' this week' + (s.done > 2 ? ', at ' + FULLDAYS[weekdayOf(s.best)] + ' ang pinaka-busy mong araw' : '') + '.' + (s.done > last.done && last.done ? ' Mas marami kaysa last week!' : ''));
+  if (s.mins) out.push('Nag-focus tayo nang ' + duration(s.mins) + (s.top ? ', karamihan sa ' + s.top : '') + (s.flowers.length ? ', at may tumubong ' + plural(s.flowers.length, 'flower', 'flowers') : '') + '.');
+  out.push(s.active >= 5 ? s.active + ' days kang kumilos. Magpahinga ka rin ha.' : s.active > 1 ? s.active + ' days kang kumilos. Napansin ko lahat ’yon.' : 'Isang magandang araw, counted pa rin. Proud ako sa ’yo.');
+  return out;
+}
+
+// ---------- settings ----------
+function rainyToday() { // June to November, on a bit under half of the days
+  const td = today(), m = Number(td.slice(5, 7));
+  let n = 0;
+  for (const ch of td) n = (n * 31 + ch.charCodeAt(0)) % 9973;
+  return m >= 6 && m <= 11 && n % 100 < 45;
+}
+function applyPrefs() {
+  document.documentElement.dataset.rain = prefs.rain === 'on' || (prefs.rain === 'season' && rainyToday()) ? 'on' : 'off';
+  $('#holLegend').hidden = !prefs.hol;
+  $$('h2, .eyebrow, .ground > p, #startBtn, #addClass, .things-note').forEach(n => {
+    const text = [...n.childNodes].find(x => x.nodeType === 3 && x.textContent.trim());
+    if (!text) return;
+    const en = n.dataset.en || text.textContent.trim();
+    if (!LABELS[en]) return;
+    n.dataset.en = en;
+    text.textContent = (prefs.lang === 'tl' ? LABELS[en] : en) + (n.children.length ? ' ' : '');
+  });
+  el.input.placeholder = prefs.lang === 'tl' ? 'May gagawin ka ba?' : 'Tuck in a task…';
+  el.bubble.lang = prefs.lang === 'tl' ? 'fil' : 'en';
+}
+const prefsDlg = $('#prefsDialog');
+$('#prefsBtn').addEventListener('click', () => {
+  const now = { lang: prefs.lang, rain: prefs.rain, hol: prefs.hol ? 'on' : 'off' };
+  Object.keys(now).forEach(k => { $('input[name="' + k + '"][value="' + now[k] + '"]', prefsDlg).checked = true; });
+  prefsDlg.showModal();
+});
+prefsDlg.addEventListener('change', (e) => {
+  prefs[e.target.name] = e.target.name === 'hol' ? e.target.value === 'on' : e.target.value;
+  applyPrefs(); persistAndRender(); showTimer(); restMood();
+});
+$$('.prefs-close').forEach(b => b.addEventListener('click', () => prefsDlg.close()));
+prefsDlg.addEventListener('click', (e) => { if (e.target === prefsDlg) prefsDlg.close(); });
 
 // ---------- how to use ----------
 const GUIDE = [
@@ -2393,6 +2486,7 @@ function playOpening(then) {
 
 // ---------- go ----------
 applySky();
+applyPrefs();
 el.due.value = today();
 syncQuickChips();
 renderAll();

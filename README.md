@@ -22,6 +22,7 @@ A cozy, illustrated task planner built with plain HTML, CSS and JavaScript (no b
 - Mochi's things: tasks, flowers and focus minutes unlock hats and meadow decorations. Nothing is for sale
 - A calendar file of your tasks and classes for Google, Apple or Outlook calendars
 - A letter from Mochi every Sunday evening, with a picture of your week that has totals only
+- For the Philippines: Mochi can speak Taglish, holidays show in the calendar, and it rains in the meadow on some days from June to November (all in Settings)
 - Steps, notes with links, and an optional time on any task
 - Your own categories: rename, recolor, add or delete them (up to 12)
 - Tap a task to edit or delete it

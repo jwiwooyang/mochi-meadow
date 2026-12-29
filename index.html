@@ -128,6 +128,7 @@
       <g id="decorLand"></g>
       <g class="pip"><ellipse cx="716" cy="365" rx="15" ry="2.600" fill="#1c3a3a" opacity=".22"/><path d="M714 336q-2 -8 3 -11M719 336q3 -7 9 -7" stroke="#ffc552" stroke-width="3.400" stroke-linecap="round" fill="none"/><ellipse cx="716" cy="350" rx="18" ry="15.500" fill="url(#v-pip)"/><path d="M716 351q12 -5 15 3q-7 9 -15 -3z" fill="#ffab4a" opacity=".75"/><path d="M699.500 348l-9 3.500 9.500 3.500z" fill="#ff8f5c"/><circle cx="707" cy="346" r="2.500" fill="#3b2a2a"/><circle cx="706.200" cy="345.200" r=".9" fill="#fff"/><circle cx="711" cy="352.500" r="2.600" fill="#ff8fa6" opacity=".55"/></g>
     </svg>
+    <div class="rain" aria-hidden="true"></div>
     <div class="grain" aria-hidden="true"></div>
 
     <div class="hero-inner">
@@ -329,7 +330,7 @@
           </div>
           <div class="dow" aria-hidden="true"><span>Sun</span><span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span></div>
           <div class="days" id="days"></div>
-          <p class="legend">Tap a day to see its tasks. <span>Red</span> means overdue.</p>
+          <p class="legend">Tap a day to see its tasks. <span>Red</span> means overdue.<b id="holLegend"> Underlined is a holiday.</b></p>
         </section>
 
         <section class="sheet focus-sheet" id="focus" aria-label="Focus timer">
@@ -450,6 +451,7 @@
       <button type="button" class="link-btn" id="exportBtn">Export backup</button>
       <button type="button" class="link-btn" id="importBtn">Import backup</button>
       <button type="button" class="link-btn" id="icsBtn">Calendar file</button>
+      <button type="button" class="link-btn" id="prefsBtn">Settings</button>
       <button type="button" class="link-btn" id="installBtn" hidden>Install app</button>
       <input type="file" id="importFile" accept="application/json,.json" hidden>
     </div>
@@ -526,6 +528,17 @@
       <header class="dlg-head"><div><p class="dlg-kicker" id="letterDates"></p><h2 id="letterTitle"></h2></div><button type="button" class="icon-btn" id="letterClose" aria-label="Close"><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg></button></header>
       <div class="letter" id="letterBody"></div>
       <div class="cat-foot"><p class="letter-sign">Love, Mochi</p><button type="button" class="btn-main push" id="letterSave">Save as image</button></div>
+    </div>
+  </dialog>
+
+  <dialog class="dlg" id="prefsDialog" aria-labelledby="prefsTitle">
+    <div class="dlg-card">
+      <header class="dlg-head"><h2 id="prefsTitle">Settings</h2><button type="button" class="icon-btn prefs-close" aria-label="Close"><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg></button></header>
+      <fieldset class="field"><legend>Mochi speaks</legend><div class="pris"><label><input type="radio" name="lang" value="en"><span>English</span></label><label><input type="radio" name="lang" value="tl"><span>Taglish</span></label></div></fieldset>
+      <fieldset class="field"><legend>Rain in the meadow</legend><div class="pris"><label><input type="radio" name="rain" value="season"><span>Rainy season</span></label><label><input type="radio" name="rain" value="on"><span>Always</span></label><label><input type="radio" name="rain" value="off"><span>Never</span></label></div></fieldset>
+      <fieldset class="field"><legend>Philippine holidays in the calendar</legend><div class="pris"><label><input type="radio" name="hol" value="on"><span>Show</span></label><label><input type="radio" name="hol" value="off"><span>Hide</span></label></div></fieldset>
+      <p class="dlg-sum">Holidays are from Proclamations 1006 (2026) and 1427 (2027). Eid dates are not here yet because they are announced later.</p>
+      <div class="cat-foot"><button type="button" class="btn-main prefs-close push">Done</button></div>
     </div>
   </dialog>
 
