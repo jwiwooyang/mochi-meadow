@@ -129,10 +129,14 @@ const isTime = (s) => /^([01]\d|2[0-3]):[0-5]\d$/.test(s || '');
 const cleanClasses = (v) => (Array.isArray(v) ? v : []).filter(c => c && typeof c.n === 'string' && c.n.trim() && isTime(c.start) && isTime(c.end) && Array.isArray(c.days)).slice(0, 40)
   .map(c => ({ id: String(c.id || newId()), n: c.n.trim().slice(0, 40), days: c.days.filter(d => Number.isInteger(d) && d >= 0 && d < 7), start: c.start, end: c.end, room: String(c.room || '').slice(0, 30), cat: String(c.cat || '') })).filter(c => c.days.length);
 let classes = cleanClasses(saved && saved.classes);
+// what Mochi has unlocked, what she wears, and what stands in the meadow
+const words = (v) => (Array.isArray(v) ? v : []).filter(x => typeof x === 'string' && /^[\w-]{1,20}$/.test(x));
+const cleanThings = (o) => ({ got: words(o && o.got), on: words(o && o.on) });
+let things = cleanThings(saved && saved.things);
 function logDone(day, n) { doneLog[day] = Math.max(0, (doneLog[day] || 0) + n); if (!doneLog[day]) delete doneLog[day]; }
 
 // everything that is saved, undone, exported and shared between tabs
-function allState() { return { tasks, focus, garden, cats, doneLog, focusCats, classes }; }
+function allState() { return { tasks, focus, garden, cats, doneLog, focusCats, classes, things }; }
 function takeState(d) {
   tasks = d.tasks;
   focus = d.focus || {};
@@ -141,6 +145,7 @@ function takeState(d) {
   doneLog = d.doneLog ? cleanCounts(d.doneLog) : countDone(tasks);
   focusCats = cleanSplit(d.focusCats);
   classes = cleanClasses(d.classes);
+  things = cleanThings(d.things);
   adoptStrays();
 }
 function adoptStrays() { tasks.forEach(t => { if (!CATS[t.cat]) t.cat = firstCat(); }); }
@@ -510,6 +515,7 @@ function visibleTasks() {
 
 // ---------- renderers ----------
 function renderStats() {
+  checkThings();
   const td = today();
   el.streak.textContent = streakDays();
   el.doneToday.textContent = doneLog[td] || 0;
@@ -877,7 +883,7 @@ el.ups.addEventListener('click', (e) => {
 });
 
 function renderAll() {
-  renderClasses();
+  renderClasses(); renderThings();
   renderGarden(); renderStats(); renderFolders(); renderCalendar(); renderWeek(); renderPanels(); renderTabs(); renderCatFilter(); renderDialog(); renderList(); renderFocusSelect();
 }
 function renderSides() {
@@ -1231,7 +1237,7 @@ function onListChange(e) {
   writeStore();
   li.classList.toggle('done', t.done);
   animate($('.check', li), 'pop');
-  renderSides();
+  renderSides(); renderThings();
 
   if (t.done) {
     burst($('.box', li), false);
@@ -1594,7 +1600,7 @@ function finishTimer(away) {
       animate(el.mochi, 'boing');
       say(pick(LINES.focusDone) + ' (+' + mins + ' min)', 'proud', 4200);
     }
-    renderList(); renderGarden(true); renderWeek();
+    renderList(); renderGarden(true); renderWeek(); renderThings();
   } else {
     toFocus();
     say('break over. ready when you are!', 'happy', 3200);
@@ -1884,6 +1890,7 @@ el.importFile.addEventListener('change', () => {
       doneLog = d.doneLog ? cleanCounts(d.doneLog) : countDone(clean);
       focusCats = cleanSplit(d.focusCats);
       classes = cleanClasses(d.classes);
+      things = cleanThings(d.things);
       garden = {};
       Object.entries(d.garden || {}).forEach(([k, v]) => {
         if (Array.isArray(v)) garden[k] = v.filter(x => x && KINDS[x.k]).map(x => ({ k: x.k, m: Number(x.m) || 0 }));
@@ -2034,6 +2041,58 @@ $('#startGo').addEventListener('click', () => {
   el.focusTask.value = startList[startAt].id;
   goTo('focus');
   startTimer();
+});
+
+// ---------- Mochi's things ----------
+const THINGS = [
+  { id: 'bow', slot: 'head', n: 'Ribbon', need: 'tasks', of: 3, art: '<g transform="translate(86 30) rotate(24)"><path d="M0 0C-5 -13 -19 -11 -17 0C-19 11 -5 13 0 0ZM0 0C5 -13 19 -11 17 0C19 11 5 13 0 0Z" fill="#ff5f86" stroke="#d93f68" stroke-width="1.6" stroke-linejoin="round"/><circle r="4.6" fill="#ff8fab" stroke="#d93f68" stroke-width="1.6"/></g>' },
+  { id: 'daisy', slot: 'head', n: 'Daisy pin', need: 'flowers', of: 1, art: '<g transform="translate(34 33) scale(1.35)"><ellipse cy="-5.6" rx="4" ry="5.4" fill="#ffffff" transform="rotate(0)"/><ellipse cy="-5.6" rx="4" ry="5.4" fill="#ffffff" transform="rotate(72)"/><ellipse cy="-5.6" rx="4" ry="5.4" fill="#ffffff" transform="rotate(144)"/><ellipse cy="-5.6" rx="4" ry="5.4" fill="#ffffff" transform="rotate(216)"/><ellipse cy="-5.6" rx="4" ry="5.4" fill="#ffffff" transform="rotate(288)"/><circle r="3.6" fill="#ffd25a"/></g>' },
+  { id: 'glasses', slot: 'face', n: 'Round glasses', need: 'tasks', of: 10, art: '<g fill="#fff" fill-opacity=".22" stroke="#6b4226" stroke-width="2.8" stroke-linecap="round"><circle cx="44" cy="66" r="11.5"/><circle cx="76" cy="66" r="11.5"/><path d="M55.5 64q4.500 -4 9 0M32.500 64l-12 -5M87.500 64l12 -5" fill="none"/></g>' },
+  { id: 'scarf', slot: 'neck', n: 'Blue scarf', need: 'flowers', of: 5, art: '<path d="M82 90l12 20l-13 4l-9 -18z" fill="#3f86cc"/><path d="M17 82Q60 106 103 82L104 93Q60 118 16 93Z" fill="#5fa8e6"/><path d="M34 91l-3 10M52 95l-1 11M70 95l2 11M87 91l4 9" stroke="#fff" stroke-width="3" opacity=".75" fill="none"/>' },
+  { id: 'beret', slot: 'head', n: 'Beret', need: 'tasks', of: 25, art: '<path d="M62 9q0 -6 5 -8" stroke="#8f2f4e" stroke-width="4" stroke-linecap="round" fill="none"/><path d="M22 35C16 16 46 6 68 8C94 10 106 26 97 36C80 42 42 44 22 35Z" fill="#c94f6d"/><path d="M29 36C48 43 76 42 93 36" stroke="#8f2f4e" stroke-width="4.500" stroke-linecap="round" fill="none"/><path d="M38 20q10 -7 22 -7" stroke="#fff" stroke-width="3.500" stroke-linecap="round" opacity=".35" fill="none"/>' },
+  { id: 'salakot', slot: 'head', n: 'Salakot', need: 'minutes', of: 300, art: '<path d="M60 -2C74 8 96 24 108 38Q60 52 12 38C24 24 46 8 60 -2Z" fill="#e8b963"/><path d="M60 -2C52 12 40 28 34 43M60 -2C68 12 80 28 86 43M60 -2V46M33 20Q60 28 87 20M20 31Q60 42 100 31" stroke="#b07a2c" stroke-width="2" fill="none"/><path d="M12 38Q60 52 108 38" stroke="#8f5f1e" stroke-width="4" stroke-linecap="round" fill="none"/><circle cx="60" cy="-3" r="5" fill="#d9a03f" stroke="#8f5f1e" stroke-width="1.6"/>' },
+  { id: 'crown', slot: 'head', n: 'Flower crown', need: 'flowers', of: 20, art: '<path d="M22 44C34 20 86 20 98 44" stroke="#5bb98c" stroke-width="5" stroke-linecap="round" fill="none"/><g transform="translate(23 43) scale(1)"><ellipse cy="-5.6" rx="4" ry="5.4" fill="#ffc2d2" transform="rotate(0)"/><ellipse cy="-5.6" rx="4" ry="5.4" fill="#ffc2d2" transform="rotate(72)"/><ellipse cy="-5.6" rx="4" ry="5.4" fill="#ffc2d2" transform="rotate(144)"/><ellipse cy="-5.6" rx="4" ry="5.4" fill="#ffc2d2" transform="rotate(216)"/><ellipse cy="-5.6" rx="4" ry="5.4" fill="#ffc2d2" transform="rotate(288)"/><circle r="3.6" fill="#ffd25a"/></g><g transform="translate(38 29) scale(1.15)"><ellipse cy="-5.6" rx="4" ry="5.4" fill="#ffffff" transform="rotate(0)"/><ellipse cy="-5.6" rx="4" ry="5.4" fill="#ffffff" transform="rotate(72)"/><ellipse cy="-5.6" rx="4" ry="5.4" fill="#ffffff" transform="rotate(144)"/><ellipse cy="-5.6" rx="4" ry="5.4" fill="#ffffff" transform="rotate(216)"/><ellipse cy="-5.6" rx="4" ry="5.4" fill="#ffffff" transform="rotate(288)"/><circle r="3.6" fill="#ffd25a"/></g><g transform="translate(60 24) scale(1.4)"><ellipse cy="-5.6" rx="4" ry="5.4" fill="#ff9fb8" transform="rotate(0)"/><ellipse cy="-5.6" rx="4" ry="5.4" fill="#ff9fb8" transform="rotate(72)"/><ellipse cy="-5.6" rx="4" ry="5.4" fill="#ff9fb8" transform="rotate(144)"/><ellipse cy="-5.6" rx="4" ry="5.4" fill="#ff9fb8" transform="rotate(216)"/><ellipse cy="-5.6" rx="4" ry="5.4" fill="#ff9fb8" transform="rotate(288)"/><circle r="3.6" fill="#ffd25a"/></g><g transform="translate(82 29) scale(1.15)"><ellipse cy="-5.6" rx="4" ry="5.4" fill="#cfe0ff" transform="rotate(0)"/><ellipse cy="-5.6" rx="4" ry="5.4" fill="#cfe0ff" transform="rotate(72)"/><ellipse cy="-5.6" rx="4" ry="5.4" fill="#cfe0ff" transform="rotate(144)"/><ellipse cy="-5.6" rx="4" ry="5.4" fill="#cfe0ff" transform="rotate(216)"/><ellipse cy="-5.6" rx="4" ry="5.4" fill="#cfe0ff" transform="rotate(288)"/><circle r="3.6" fill="#ffd25a"/></g><g transform="translate(97 43) scale(1)"><ellipse cy="-5.6" rx="4" ry="5.4" fill="#ffe3a6" transform="rotate(0)"/><ellipse cy="-5.6" rx="4" ry="5.4" fill="#ffe3a6" transform="rotate(72)"/><ellipse cy="-5.6" rx="4" ry="5.4" fill="#ffe3a6" transform="rotate(144)"/><ellipse cy="-5.6" rx="4" ry="5.4" fill="#ffe3a6" transform="rotate(216)"/><ellipse cy="-5.6" rx="4" ry="5.4" fill="#ffe3a6" transform="rotate(288)"/><circle r="3.6" fill="#f0944a"/></g>' },
+  { id: 'cap', slot: 'head', n: 'Graduation cap', need: 'tasks', of: 100, art: '<path d="M34 24V38Q60 50 86 38V24Z" fill="#2c3050"/><path d="M60 0L108 18L60 36L12 18Z" fill="#434a7a"/><path d="M60 18L98 24V42" stroke="#ffd25a" stroke-width="3" stroke-linecap="round" fill="none"/><path d="M94 42h8l2 13h-12z" fill="#ffd25a"/><circle cx="60" cy="18" r="3" fill="#ffd25a"/>' },
+  { id: 'picnic', slot: 'land', n: 'Picnic', need: 'tasks', of: 5, at: 'translate(300 372) scale(0.95)', art: '<path d="M-46 0L-26 -13H40L52 0Z" fill="#fff"/><path d="M-36 -6.500H46M-46 0L-26 -13H40L52 0ZM-22 0L-6 -13M4 0L14 -13M30 0L30 -13" stroke="#f2708d" stroke-width="3" fill="none"/><path d="M-8 -8q0 -16 14 -16t14 16" stroke="#9b6a3a" stroke-width="3" fill="none"/><path d="M-12 -14H24L20 -1H-8Z" fill="#c98f52"/><path d="M-11 -9H23" stroke="#9b6a3a" stroke-width="2"/>' },
+  { id: 'kite', slot: 'sky', n: 'Kite', need: 'minutes', of: 50, at: 'translate(700 170) scale(0.8)', art: '<path d="M0 26q-14 12 -4 24t-6 26" stroke="#fff" stroke-width="2" fill="none"/><path d="M-8 42l8 3l-7 5zM-2 60l8 2l-6 6z" fill="#ffd25a"/><g transform="rotate(14)"><path d="M0 -28L20 -4L0 28L-20 -4Z" fill="#ff8fab"/><path d="M0 -28L20 -4H0Z" fill="#ffd25a"/><path d="M0 28L-20 -4H0Z" fill="#7fc4ff"/><path d="M0 -28V28M-20 -4H20" stroke="#fff" stroke-width="2"/></g>' },
+  { id: 'parol', slot: 'land', n: 'Parol', need: 'flowers', of: 3, at: 'translate(262 322) scale(0.85)', art: '<path d="M0 0V-66" stroke="#b98a4e" stroke-width="5" stroke-linecap="round"/><path d="M0 -64h20v7" stroke="#b98a4e" stroke-width="4" stroke-linecap="round" fill="none"/><g transform="translate(20 -36)"><circle r="26" fill="#ffd25a" opacity=".22"/><path d="M-9 15l-5 17M9 15l5 17" stroke="#ff7b8d" stroke-width="4" stroke-linecap="round"/><path d="M0.0 -20.0L5.0 -6.9L19.0 -6.2L8.1 2.6L11.8 16.2L0.0 8.5L-11.8 16.2L-8.1 2.6L-19.0 -6.2L-5.0 -6.9Z" fill="#ffd25a" stroke="#f0554a" stroke-width="3" stroke-linejoin="round"/><path d="M0.0 -10.0L2.6 -3.6L9.5 -3.1L4.3 1.4L5.9 8.1L0.0 4.5L-5.9 8.1L-4.3 1.4L-9.5 -3.1L-2.6 -3.6Z" fill="#3fae7e"/><circle r="3" fill="#fff"/></g>' },
+  { id: 'bench', slot: 'land', n: 'Bench', need: 'tasks', of: 15, at: 'translate(668 332) scale(0.7)', art: '<path d="M-26 0v-16M26 0v-16M-22 -16v-18M22 -16v-18" stroke="#8a5a3a" stroke-width="5" stroke-linecap="round"/><rect x="-34" y="-19" width="68" height="7" rx="3.500" fill="#c98f5e"/><rect x="-32" y="-31" width="64" height="6" rx="3" fill="#d9a26f"/><rect x="-32" y="-41" width="64" height="6" rx="3" fill="#d9a26f"/>' },
+  { id: 'pond', slot: 'land', n: 'Duck pond', need: 'flowers', of: 10, at: 'translate(600 364) scale(1)', art: '<ellipse rx="58" ry="12" fill="#5fb2dc"/><ellipse cy="-1.500" rx="51" ry="9" fill="#8fd3f0"/><path d="M-34 -3h16M10 3h20" stroke="#fff" stroke-width="2.500" stroke-linecap="round" opacity=".7"/><ellipse cx="-24" cy="4" rx="9" ry="3" fill="#5bb98c"/><path d="M4 -6q14 7 26 -4q-1 -7 -8 -6q-1 -9 -9 -9q-8 0 -8 8q0 4 -1 11z" fill="#fff"/><path d="M5 -20l-8 2l8 3z" fill="#f79a3a"/><circle cx="11" cy="-19" r="1.500" fill="#3b2a2a"/>' },
+  { id: 'balloon', slot: 'sky', n: 'Hot air balloon', need: 'tasks', of: 50, at: 'translate(286 150) scale(0.72)', art: '<path d="M-15 16L-7 36M15 16L7 36" stroke="#8a5a3a" stroke-width="2"/><path d="M0 -44C26 -44 36 -24 32 -8C28 6 16 14 10 20H-10C-16 14 -28 6 -32 -8C-36 -24 -26 -44 0 -44Z" fill="#ff9fb8"/><path d="M0 -44C12 -44 15 -24 13 -8C11 6 7 14 4 20H-4C-7 14 -11 6 -13 -8C-15 -24 -12 -44 0 -44Z" fill="#fff3e0"/><path d="M-9 34H9L7 46H-7Z" fill="#c98f52"/>' }
+];
+const sumOf = (o) => Object.values(o).reduce((a, b) => a + b, 0);
+const progress = () => ({ tasks: sumOf(doneLog), flowers: flowersIn('').length, minutes: sumOf(focus) });
+let newThings = [];
+function checkThings() { // once unlocked it stays, even if tasks are unticked later
+  const p = progress(), won = THINGS.filter(x => p[x.need] >= x.of && !things.got.includes(x.id));
+  if (!won.length) return;
+  things.got.push(...won.map(x => x.id));
+  newThings.push(...won.map(x => x.id));
+  writeStore(); renderThings();
+  setTimeout(() => { if (!timer.running) { say(won.length === 1 ? 'you unlocked the ' + won[0].n.toLowerCase() + '!' : 'you unlocked ' + won.length + ' things for me!', 'proud', 4200); puff('star', 4); } }, 2900);
+}
+function renderThings() {
+  const p = progress(), on = THINGS.filter(x => things.on.includes(x.id) && things.got.includes(x.id));
+  $('#wear').innerHTML = on.filter(x => ['neck', 'face', 'head'].includes(x.slot)).map(x => x.art).join('');
+  ['Sky', 'Land'].forEach(k => { $('#decor' + k).innerHTML = on.filter(x => x.slot === k.toLowerCase()).map(x => '<g transform="' + x.at + '"><g class="' + x.id + '">' + x.art + '</g></g>').join(''); });
+  $('#things').innerHTML = THINGS.map(x => {
+    const got = things.got.includes(x.id), worn = on.includes(x), decor = !!x.at;
+    const art = decor ? '<svg viewBox="-60 -72 120 108" aria-hidden="true"><g transform="translate(0 ' + (x.slot === 'sky' ? -14 : 14) + ')">' + x.art + '</g></svg>' : '<svg viewBox="0 -4 120 110" aria-hidden="true"><use href="#mochi-art"/>' + x.art + '</svg>';
+    const unit = { tasks: ' tasks', flowers: x.of === 1 ? ' flower' : ' flowers', minutes: ' focus min' }[x.need];
+    const note = got ? (worn ? (decor ? 'in the meadow' : 'wearing') : newThings.includes(x.id) ? 'new!' : decor ? 'tap to place' : 'tap to wear') : Math.min(p[x.need], x.of) + ' of ' + x.of + unit;
+    return '<button type="button" data-id="' + x.id + '"' + (got ? ' aria-pressed="' + worn + '"' : ' class="locked" aria-disabled="true"') + '>' + art + '<span>' + x.n + '</span> <small>' + note + '</small></button>';
+  }).join('');
+}
+$('#things').addEventListener('click', (e) => {
+  const b = e.target.closest('button'), x = b && THINGS.find(i => i.id === b.dataset.id);
+  if (!x) return;
+  if (!things.got.includes(x.id)) { animate(b, 'shake'); return; }
+  newThings = newThings.filter(i => i !== x.id);
+  if (things.on.includes(x.id)) things.on = things.on.filter(i => i !== x.id);
+  else things.on = things.on.filter(i => x.at || THINGS.find(t => t.id === i)?.slot !== x.slot).concat(x.id); // one thing per place on her
+  writeStore(); renderThings();
+  $('[data-id="' + x.id + '"]', $('#things')).focus({ focusVisible: false });
+  if (things.on.includes(x.id)) { animate(el.mochi, 'boing'); say(x.at ? 'ooh, that looks nice there!' : 'how do i look?', x.at ? 'happy' : 'shy', 2600); }
 });
 
 // ---------- how to use ----------
